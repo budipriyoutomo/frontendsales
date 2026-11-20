@@ -677,6 +677,13 @@ Tidak ada route BFF baru — catch-all `/api/[...path]` sudah meneruskannya.
       bisa lebih besar daripada di tab kirim. Mock E2E: `productId` string,
       `productCode`, field blokir baru. Test: `brands-view.test.tsx` (+2),
       `closing-export-panel.test.tsx` (+1); 404 unit + E2E closing lulus.
+- [x] **12.9 Alasan blokir pembayaran** (backend 8.15, 2026-11-18, `4a8c8fc`) —
+      tipe digenerate ulang dari OpenAPI backend (`transaksi_tanpa_pembayaran`,
+      `pembayaran_tidak_sama`, `ClosingExportPaymentMismatch`; ikut memuat
+      `/api/products/export` dan filter `same_code`). Tab _Kirim ke API_
+      menampilkan jumlah transaksi tanpa data pembayaran dan daftar tujuan
+      kunjungan yang Σ pembayarannya ≠ grand total. Test:
+      `closing-export-panel.test.tsx`, `closing-view.test.tsx`, `a11y.test.tsx`.
 
 ## Fase 13 — Performa & error saat data besar (2026-10-23)
 
@@ -720,6 +727,13 @@ Pasangan backend Fase 9.
       frontend lama + backend baru, maupun frontend baru + backend lama, sama-sama
       membaca field yang tidak ada dan kolom transaksinya rusak selama selisih
       deploy (badge status & waktu sync tetap benar).
+- [x] **13.9** (2026-11-19, `3009ede`) Pembayaran di dashboard & transaksi —
+      pasangan backend 8.15 / `GET /api/sales/payments`.
+      `PaymentSummary` di dashboard (per jenis bayar, total, jumlah transaksi
+      tanpa data pembayaran), hook `usePaymentSummary` di `use-sales.ts`;
+      `SaleDetailDialog` menampilkan baris pembayaran transaksi
+      (`payments: null` = belum diketahui, dibedakan dari daftar kosong).
+      Test: `payment-summary.test.tsx`, `transaksi-view.test.tsx`.
 
 ---
 
