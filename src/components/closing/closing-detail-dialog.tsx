@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/table";
 import { KartuSkeleton, KeadaanGagal } from "@/components/dashboard/states";
 import { useClosingReport } from "@/hooks/use-closing";
-import { formatSelisih } from "@/lib/closing";
+import { formatRupiahItem, formatSelisih } from "@/lib/closing";
 import {
   formatAngka,
   formatTanggal,
@@ -35,6 +35,8 @@ export function ClosingDetailDialog({
 }) {
   const query = useClosingReport(closingReportId);
   const data = query.data;
+  // Harga hanya ada di item pesan v3; laporan v1 / v2 tidak menampilkan kolomnya.
+  const adaHarga = data?.items.some((i) => i.unit_price != null) ?? false;
 
   return (
     <Dialog
@@ -73,6 +75,17 @@ export function ClosingDetailDialog({
                       <TableHead className="text-right">Waste</TableHead>
                       <TableHead className="text-right">Adj.</TableHead>
                       <TableHead className="text-right">Komp.</TableHead>
+                      {adaHarga ? (
+                        <>
+                          <TableHead className="text-right">Harga</TableHead>
+                          <TableHead className="text-right">
+                            Nilai terjual
+                          </TableHead>
+                          <TableHead className="text-right">
+                            Nilai waste
+                          </TableHead>
+                        </>
+                      ) : null}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -99,6 +112,19 @@ export function ClosingDetailDialog({
                         <TableCell className="text-right tabular-nums">
                           {formatAngka(i.compensation)}
                         </TableCell>
+                        {adaHarga ? (
+                          <>
+                            <TableCell className="text-right tabular-nums">
+                              {formatRupiahItem(i.unit_price)}
+                            </TableCell>
+                            <TableCell className="text-right tabular-nums">
+                              {formatRupiahItem(i.sold_amount)}
+                            </TableCell>
+                            <TableCell className="text-right tabular-nums">
+                              {formatRupiahItem(i.waste_amount)}
+                            </TableCell>
+                          </>
+                        ) : null}
                       </TableRow>
                     ))}
                   </TableBody>

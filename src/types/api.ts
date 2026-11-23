@@ -2040,6 +2040,16 @@ export interface components {
             adjustment: number;
             /** Compensation */
             compensation: number;
+            /** Unit Price */
+            unit_price?: string | null;
+            /** Sold Amount */
+            sold_amount?: string | null;
+            /** Waste Amount */
+            waste_amount?: string | null;
+            /** Adjustment Amount */
+            adjustment_amount?: string | null;
+            /** Compensation Amount */
+            compensation_amount?: string | null;
         };
         /** ClosingReportListResponse */
         ClosingReportListResponse: {

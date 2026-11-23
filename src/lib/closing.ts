@@ -11,6 +11,34 @@ export function formatSelisih(nilai: number | null | undefined): string {
   return nilai > 0 ? `+${angka}` : `−${angka}`;
 }
 
+const rupiahBulat = new Intl.NumberFormat("id-ID", {
+  style: "currency",
+  currency: "IDR",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
+const rupiahPecahan = new Intl.NumberFormat("id-ID", {
+  style: "currency",
+  currency: "IDR",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/**
+ * Harga / nilai rupiah item closing v3. API mengirim string desimal 2 angka
+ * (mis. "12500.50"). Berbeda dari `formatRupiah`, pecahan tidak dibulatkan ke
+ * rupiah: nilainya harus sama persis dengan isi pesan pengirim.
+ */
+export function formatRupiahItem(nilai: string | null | undefined): string {
+  if (nilai === null || nilai === undefined) return "—";
+  const n = Number(nilai);
+  if (nilai.trim() === "" || !Number.isFinite(n)) return "—";
+  const format = Number.isInteger(n) ? rupiahBulat : rupiahPecahan;
+  // `Intl` menyisipkan U+00A0 setelah "Rp"; diganti spasi biasa seperti formatRupiah.
+  return format.format(n).replace(/ /g, " ");
+}
+
 export type TotalBaris = {
   sold: number;
   waste: number;

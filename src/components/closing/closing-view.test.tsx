@@ -543,6 +543,75 @@ describe("ClosingView — daftar laporan", () => {
     expect(within(dialog).getByText("−1")).toBeVisible();
     expect(within(dialog).getByText("kiriman-2")).toBeVisible();
     expect(within(dialog).getByText("Aktif")).toBeVisible();
+    // Item v1 tanpa harga: kolom harga tidak ditampilkan.
+    expect(
+      within(dialog).queryByRole("columnheader", { name: "Harga" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("detail item v3 menampilkan harga dan nilai rupiah", async () => {
+    server.use(
+      http.get(`/api/closing-reports/${REPORT_ID}`, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            closing_report_id: REPORT_ID,
+            report_date: "2026-10-02",
+            outlet_code: "STTSM",
+            outlet_name: "Maharasa PIK",
+            brand_code: "MHR",
+            brand_name: "Maharasa",
+            sent_at: "2026-11-23T03:00:00",
+            received_at: "2026-11-23T03:00:01",
+            revision_count: 2,
+            item_count: 1,
+            items: [
+              {
+                menu_id: "0a1b2c3d-4e5f-4a7b-8c9d-0e1f2a3b4c5d",
+                menu_code: "SU-001",
+                menu_name: "Salmon Nigiri",
+                production_date: "2026-10-02",
+                sold: 42,
+                waste: 3,
+                adjustment: 0,
+                compensation: 0,
+                unit_price: "15000.00",
+                sold_amount: "630000.00",
+                waste_amount: "45000.00",
+                adjustment_amount: "0.00",
+                compensation_amount: "0.00",
+              },
+            ],
+            revisions: [
+              {
+                id: 2,
+                message_id: `${REPORT_ID}.v3`,
+                sent_at: "2026-11-23T03:00:00",
+                received_at: "2026-11-23T03:00:01",
+                is_current: true,
+                item_count: 1,
+              },
+            ],
+          },
+        }),
+      ),
+    );
+    searchParams.set("tab", "laporan");
+    renderWithQuery(<ClosingView role="admin" />);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Detail" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("Salmon Nigiri")).toBeVisible();
+    for (const kolom of ["Harga", "Nilai terjual", "Nilai waste"]) {
+      expect(
+        within(dialog).getByRole("columnheader", { name: kolom }),
+      ).toBeVisible();
+    }
+    expect(within(dialog).getByText("Rp 15.000")).toBeVisible();
+    expect(within(dialog).getByText("Rp 630.000")).toBeVisible();
+    expect(within(dialog).getByText("Rp 45.000")).toBeVisible();
   });
 });
 

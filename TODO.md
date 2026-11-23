@@ -620,6 +620,13 @@ Tidak ada route BFF baru — catch-all `/api/[...path]` sudah meneruskannya.
       sesekali gagal karena `getByText("OUTLET_001")` juga menangkap span
       pengukur recharts (`#recharts_measurement_span`). 3× ulang lulus semua;
       bukan dari Fase 11. Perbaikannya: persempit locator ke tabel/kartu.
+- [x] **11.12 Harga v3 di detail laporan (2026-11-23)**, dari backend TODO
+      7.10c. `src/types/api.ts` di-generate ulang (item: `unit_price` &
+      `*_amount`, string desimal | null). Dialog detail menampilkan kolom
+      Harga / Nilai terjual / Nilai waste hanya kalau ada item ber-harga.
+      `formatRupiahItem` di `lib/closing.ts`: pecahan 2 desimal tidak dibulatkan.
+      Catatan: vitest dari Git Bash (`/d/...`) gagal "failed to find the
+      runner" karena huruf drive kecil. Jalankan dari PowerShell (`D:\`).
 
 ---
 

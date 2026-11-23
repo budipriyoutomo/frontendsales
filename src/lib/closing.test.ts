@@ -5,6 +5,7 @@ import {
   ditolakSequenceUsang,
   formatJson,
   formatLokasiError,
+  formatRupiahItem,
   formatSelisih,
   totalBaris,
 } from "@/lib/closing";
@@ -132,5 +133,25 @@ describe("ditolakSequenceUsang", () => {
     expect(ditolakSequenceUsang({ status: "gagal", http_status: 422 })).toBe(
       false,
     );
+  });
+});
+
+describe("formatRupiahItem (harga v3, string desimal dari API)", () => {
+  it("bulat tanpa desimal", () => {
+    expect(formatRupiahItem("15000.00")).toBe("Rp 15.000");
+  });
+
+  it("pecahan tetap dua desimal, tidak dibulatkan ke rupiah", () => {
+    expect(formatRupiahItem("12500.50")).toBe("Rp 12.500,50");
+  });
+
+  it("negatif untuk adjustment / kompensasi", () => {
+    expect(formatRupiahItem("-15000.00")).toBe("-Rp 15.000");
+  });
+
+  it("null (item v1 / v2) atau bukan angka jadi tanda pisah", () => {
+    expect(formatRupiahItem(null)).toBe("—");
+    expect(formatRupiahItem(undefined)).toBe("—");
+    expect(formatRupiahItem("abc")).toBe("—");
   });
 });
