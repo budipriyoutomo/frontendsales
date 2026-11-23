@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { KartuSkeleton } from "@/components/dashboard/states";
-import { useClosingMenu } from "@/hooks/use-closing";
+import { WARNA_DARI_COLORPLATE, useClosingMenu } from "@/hooks/use-closing";
 import { api } from "@/lib/api/browser";
 import { ApiError } from "@/lib/api/client";
 import { formatTanggalWaktuUtc } from "@/lib/format";
@@ -382,6 +382,21 @@ export function ClosingMenuMappingDialog({
                 <div className="text-muted-foreground">
                   Harga piring warna ini dikirim ke ERP untuk porsi Colorplate
                   menu ini. Wajib kalau menu terjual.
+                </div>
+                <div className="text-muted-foreground mt-1 text-xs">
+                  {menu?.platecolor &&
+                  menu.platecolor_by === WARNA_DARI_COLORPLATE ? (
+                    <>
+                      Diisi otomatis dari laporan Colorplate
+                      {menu.platecolor_at
+                        ? ` · ${formatTanggalWaktuUtc(menu.platecolor_at)}`
+                        : ""}
+                      . Ubahan manual tertimpa kalau laporan berikutnya membawa
+                      warna lain.
+                    </>
+                  ) : (
+                    "Terisi otomatis kalau laporan Colorplate membawa warna piring, dan menimpa isian manual."
+                  )}
                 </div>
               </div>
               <Select

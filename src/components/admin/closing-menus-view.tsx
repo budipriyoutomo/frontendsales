@@ -30,6 +30,7 @@ import { ClosingMenuMappingDialog } from "@/components/admin/closing-menu-mappin
 import { Paginasi } from "@/components/layout/paginasi";
 import {
   LIMIT_LAPORAN,
+  WARNA_DARI_COLORPLATE,
   useClosingMenus,
   type StatusMenu,
 } from "@/hooks/use-closing";
@@ -215,7 +216,14 @@ export function ClosingMenusView() {
                         </TableCell>
                         <TableCell>
                           {m.platecolor ? (
-                            <span className="text-sm">{m.platecolor}</span>
+                            <>
+                              <span className="text-sm">{m.platecolor}</span>
+                              {m.platecolor_by === WARNA_DARI_COLORPLATE ? (
+                                <span className="text-muted-foreground block text-xs">
+                                  dari Colorplate
+                                </span>
+                              ) : null}
+                            </>
                           ) : (
                             <span className="text-muted-foreground text-sm">
                               Belum diisi

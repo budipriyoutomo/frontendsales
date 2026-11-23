@@ -35,6 +35,8 @@ type Menu = {
   not_in_pos_by: string | null;
   not_in_pos_at: string | null;
   platecolor?: string | null;
+  platecolor_by?: string | null;
+  platecolor_at?: string | null;
   products: Produk[];
   first_seen_at: string;
   last_seen_at: string;
@@ -754,6 +756,46 @@ describe("ClosingMenusView — warna piring", () => {
         { url: "/api/closing-menus/1/platecolor", body: { platecolor: null } },
       ]),
     );
+  });
+
+  it("warna dari Colorplate ditandai di daftar dan dialog", async () => {
+    menus[0] = {
+      ...menus[0],
+      platecolor: "RED",
+      platecolor_by: "colorplate",
+      platecolor_at: "2026-11-23T03:00:00",
+    };
+    menus[1] = {
+      ...menus[1],
+      platecolor: "BLUE",
+      platecolor_by: "admin@maharasa.id",
+    };
+    const user = userEvent.setup();
+    renderWithQuery(<ClosingMenusView />);
+    await screen.findByText("Cara kerja");
+    await user.click(screen.getByRole("combobox", { name: /status/i }));
+    await user.click(await screen.findByRole("option", { name: "Semua" }));
+
+    const otomatis = (await screen.findByText("Salmon Nigiri")).closest("tr")!;
+    expect(within(otomatis).getByText("dari Colorplate")).toBeVisible();
+    const manual = screen.getByText("Tuna Nigiri").closest("tr")!;
+    expect(within(manual).queryByText("dari Colorplate")).toBeNull();
+
+    await user.click(
+      within(otomatis).getByRole("button", { name: /atur mapping/i }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText(/Diisi otomatis dari laporan Colorplate/),
+    ).toBeVisible();
+  });
+
+  it("warna manual memberi tahu bahwa laporan Colorplate akan menimpanya", async () => {
+    const { dialog } = await bukaDialog("Salmon Nigiri");
+
+    expect(
+      await within(dialog).findByText(/menimpa isian manual/),
+    ).toBeVisible();
   });
 
   it("filter belum ada warna piring dikirim ke server", async () => {

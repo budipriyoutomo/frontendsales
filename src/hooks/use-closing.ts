@@ -80,6 +80,12 @@ export function useClosingReport(closingReportId: string | null) {
   });
 }
 
+/**
+ * `platecolor_by` untuk warna yang diisi otomatis dari `plateColor` laporan
+ * Colorplate (backend TODO 7.11). Warna dari Colorplate menimpa isian manual.
+ */
+export const WARNA_DARI_COLORPLATE = "colorplate";
+
 /** `unmapped` = masih perlu tindakan admin; menu bertanda `not_in_pos` tidak ikut. */
 export type StatusMenu =
   "all" | "mapped" | "unmapped" | "not_in_pos" | "no_platecolor";
