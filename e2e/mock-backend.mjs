@@ -1253,6 +1253,10 @@ const server = createServer(async (req, res) => {
           produk_colorplate_dipetakan: [],
           produk_belum_master: [],
           colorplate_tanpa_closing: [],
+          menu_tanpa_warna: [],
+          warna_tidak_lengkap: [],
+          transaksi_tanpa_pembayaran: 0,
+          pembayaran_tidak_sama: [],
           last_attempt: terakhir && ringkasKiriman(terakhir),
           last_sent: sampai && ringkasKiriman(sampai),
         };

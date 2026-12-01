@@ -518,7 +518,7 @@ export function BrandsView() {
           if (!open && !simpanUbah.isPending) setUbah(null);
         }}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent className="sm:max-w-md">
           <form
             onSubmit={(e) => {
               e.preventDefault();

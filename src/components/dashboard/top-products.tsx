@@ -65,7 +65,7 @@ export function TopProducts({
       <CardHeader>
         <CardTitle as="h2">Produk terlaris</CardTitle>
         <CardDescription>
-          10 produk dengan omzet tertinggi
+          10 produk dengan qty terbanyak
           {group ? ` di grup ${group}` : ""}
         </CardDescription>
         <CardAction>

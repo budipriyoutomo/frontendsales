@@ -62,7 +62,10 @@ export function DashboardView({ role }: { role: Role }) {
 
       <DailyChart filter={filter} />
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      {/* Tanpa kartu outlet, Produk terlaris mengisi lebar penuh (UI-14). */}
+      <div
+        className={lintasOutlet ? "grid gap-4 xl:grid-cols-2" : "grid gap-4"}
+      >
         {lintasOutlet ? <OutletComparison filter={filter} /> : null}
         <TopProducts
           filter={filter}

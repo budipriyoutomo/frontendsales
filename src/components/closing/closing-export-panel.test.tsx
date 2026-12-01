@@ -234,6 +234,33 @@ describe("ClosingExportPanel", () => {
     ).toBeDisabled();
   });
 
+  it("response lama tanpa daftar alasan blokir tetap tampil, tidak crash", async () => {
+    const lama: Record<string, unknown> = pasangan("2026-10-04");
+    for (const k of [
+      "produk_colorplate_dipetakan",
+      "produk_belum_master",
+      "colorplate_tanpa_closing",
+      "menu_tanpa_warna",
+      "warna_tidak_lengkap",
+      "transaksi_tanpa_pembayaran",
+      "pembayaran_tidak_sama",
+    ])
+      delete lama[k];
+    server.use(
+      http.get("/api/closing-exports/status", () =>
+        HttpResponse.json({ success: true, data: [lama] }),
+      ),
+    );
+
+    await tampil();
+
+    const baris = barisTanggal(/4 Okt/);
+    expect(within(baris).getByText("Belum dikirim")).toBeInTheDocument();
+    expect(
+      within(baris).getByRole("button", { name: /^kirim/i }),
+    ).toBeEnabled();
+  });
+
   it("alasan blokir colorplate dan master produk punya tautan perbaikan", async () => {
     server.use(
       http.get("/api/closing-exports/status", () =>

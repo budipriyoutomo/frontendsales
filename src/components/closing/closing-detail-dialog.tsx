@@ -45,7 +45,7 @@ export function ClosingDetailDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Detail closing report</DialogTitle>
           <DialogDescription>
