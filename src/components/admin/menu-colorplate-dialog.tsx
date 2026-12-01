@@ -131,7 +131,7 @@ export function MenuColorplateDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Konversi warna — {namaMenu}</DialogTitle>
           <DialogDescription>

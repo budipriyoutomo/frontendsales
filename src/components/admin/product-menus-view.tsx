@@ -468,7 +468,7 @@ export function ProductMenusView() {
           if (!open && !ubahStatus.isPending) setKonfirmasi(null);
         }}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
               {konfirmasi?.aktifkan ? "Aktifkan" : "Nonaktifkan"}{" "}

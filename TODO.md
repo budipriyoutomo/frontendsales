@@ -691,6 +691,14 @@ Tidak ada route BFF baru — catch-all `/api/[...path]` sudah meneruskannya.
       menampilkan jumlah transaksi tanpa data pembayaran dan daftar tujuan
       kunjungan yang Σ pembayarannya ≠ grand total. Test:
       `closing-export-panel.test.tsx`, `closing-view.test.tsx`, `a11y.test.tsx`.
+- [x] **12.10 Warna piring dari Colorplate** (backend 7.11, 2026-11-23) —
+      backend mengisi warna menu dari `plateColor` laporan Colorplate
+      (`platecolor_by = "colorplate"`, konstanta `WARNA_DARI_COLORPLATE` di
+      `use-closing.ts`), menimpa isian manual. `/closing-menu`: kolom warna
+      diberi keterangan _dari Colorplate_; dialog mapping menjelaskan warna
+      otomatis beserta waktunya, atau mengingatkan bahwa isian manual akan
+      tertimpa. Tipe API tidak berubah (`platecolor_by` / `platecolor_at` sudah
+      ada). Test: `closing-menus-view.test.tsx` (+2).
 
 ## Fase 13 — Performa & error saat data besar (2026-10-23)
 

@@ -64,7 +64,9 @@ test.describe("Closing report (11.6)", () => {
     // Transaksi POS bukan colorplate juga tampil.
     const esTeh = barisMenu(page, "OUTLET_001", "Es Teh");
     await expect(esTeh.getByText("Tidak ada di Colorplate")).toBeVisible();
-    await expect(esTeh.getByText("Belum dipetakan ke menu")).toBeVisible();
+    // Baris tanpa menu menampilkan kecocokan master produk, bukan status
+    // mapping menu (closing-view `KecocokanMaster`).
+    await expect(esTeh.getByText("Belum ada di master produk")).toBeVisible();
     await expect(esTeh.getByRole("cell").nth(-5)).toHaveText("15");
   });
 

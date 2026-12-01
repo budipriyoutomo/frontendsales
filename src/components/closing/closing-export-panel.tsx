@@ -302,16 +302,18 @@ const TAUTAN =
   "text-primary block font-medium underline-offset-4 hover:underline";
 
 function AlasanBlokir({ pasangan }: { pasangan: ClosingExportStatus }) {
+  // Default `[]`/`0`: backend versi lama (atau mock) belum mengirim semua
+  // daftar alasan; tanpa default, satu field hilang menjatuhkan seluruh halaman.
   const {
-    menu_belum_dipetakan: belum,
-    produk_dobel: dobel,
-    produk_colorplate_dipetakan: colorplate,
-    produk_belum_master: tanpaMaster,
-    colorplate_tanpa_closing: tanpaClosing,
-    menu_tanpa_warna: tanpaWarna,
-    warna_tidak_lengkap: warnaTidakLengkap,
-    transaksi_tanpa_pembayaran: tanpaPembayaran,
-    pembayaran_tidak_sama: pembayaranTidakSama,
+    menu_belum_dipetakan: belum = [],
+    produk_dobel: dobel = [],
+    produk_colorplate_dipetakan: colorplate = [],
+    produk_belum_master: tanpaMaster = [],
+    colorplate_tanpa_closing: tanpaClosing = [],
+    menu_tanpa_warna: tanpaWarna = [],
+    warna_tidak_lengkap: warnaTidakLengkap = [],
+    transaksi_tanpa_pembayaran: tanpaPembayaran = 0,
+    pembayaran_tidak_sama: pembayaranTidakSama = [],
   } = pasangan;
   const soalMenu =
     belum.length + dobel.length + colorplate.length + tanpaWarna.length > 0;

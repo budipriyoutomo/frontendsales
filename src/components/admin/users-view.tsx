@@ -431,7 +431,7 @@ function ResetPasswordDialog({
         }
       }}
     >
-      <DialogContent className="max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Reset kata sandi</DialogTitle>
           <DialogDescription>

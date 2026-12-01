@@ -67,7 +67,7 @@ export function ClosingMessageDetailDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Detail pesan</DialogTitle>
           <DialogDescription>

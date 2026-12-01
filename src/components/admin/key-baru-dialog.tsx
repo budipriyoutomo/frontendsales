@@ -54,7 +54,7 @@ export function KeyBaruDialog({
         }
       }}
     >
-      <DialogContent className="max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>API key untuk {outletCode}</DialogTitle>
           <DialogDescription>

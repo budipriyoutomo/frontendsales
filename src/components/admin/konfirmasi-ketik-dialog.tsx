@@ -59,7 +59,7 @@ export function KonfirmasiKetikDialog({
 
   return (
     <Dialog open={terbuka} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertTriangle aria-hidden className="text-destructive size-5" />
