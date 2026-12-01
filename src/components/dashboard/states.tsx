@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { AlertCircle, Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ApiError } from "@/lib/api/client";
+import { ApiError, NetworkError } from "@/lib/api/client";
 
 /**
  * Keadaan memuat / kosong / gagal, dipakai semua kartu dashboard.
@@ -41,6 +41,36 @@ export function KeadaanKosong({
   );
 }
 
+/**
+ * Pesan untuk pengguna + detail teknis (UI-05).
+ *
+ * Pesan 4xx dari backend ditulis untuk pengguna (akses ditolak, validasi),
+ * jadi ditampilkan apa adanya. 404 dan 5xx biasanya berisi path atau teks
+ * server mentah ("Not Found", "Bad Gateway") — diganti pesan umum, aslinya
+ * disimpan di "Detail teknis" untuk yang perlu melapor.
+ */
+function uraiGagal(error: unknown): { pesan: string; teknis?: string } {
+  if (error instanceof NetworkError) return { pesan: error.message };
+  if (error instanceof ApiError) {
+    const teknis = `HTTP ${error.status} · ${error.message}`;
+    if (error.status === 404)
+      return {
+        pesan: "Data atau fitur ini tidak ditemukan di server.",
+        teknis,
+      };
+    if (error.status >= 500)
+      return {
+        pesan: "Server sedang bermasalah. Coba lagi beberapa saat lagi.",
+        teknis,
+      };
+    return { pesan: error.message };
+  }
+  return {
+    pesan: "Terjadi kesalahan tak terduga.",
+    teknis: error instanceof Error ? error.message : undefined,
+  };
+}
+
 export function KeadaanGagal({
   error,
   onCobaLagi,
@@ -48,8 +78,7 @@ export function KeadaanGagal({
   error: unknown;
   onCobaLagi: () => void;
 }) {
-  const pesan =
-    error instanceof Error ? error.message : "Terjadi kesalahan tak terduga.";
+  const { pesan, teknis } = uraiGagal(error);
   const status = error instanceof ApiError ? error.status : undefined;
 
   return (
@@ -62,6 +91,12 @@ export function KeadaanGagal({
         <p className="text-sm font-medium">Data gagal dimuat</p>
         <p className="text-muted-foreground max-w-xs text-sm">{pesan}</p>
       </div>
+      {teknis ? (
+        <details className="text-muted-foreground max-w-sm text-xs">
+          <summary className="cursor-pointer">Detail teknis</summary>
+          <p className="mt-1 font-mono break-all">{teknis}</p>
+        </details>
+      ) : null}
       {/* 403 tidak akan berubah kalau diulang — jangan tawarkan tombol palsu. */}
       {status === 403 ? null : (
         <Button variant="outline" size="sm" onClick={onCobaLagi}>
