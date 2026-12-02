@@ -139,7 +139,7 @@ describe("ApiKeysView — duplikat 409 (6.2, 6.13)", () => {
     const [judul, opsi] = toastError.mock.calls.at(-1)!;
     expect(String(judul)).toMatch(/sudah punya api key/i);
     expect(String((opsi as { description: string }).description)).toMatch(
-      /rotate/i,
+      /ganti key/i,
     );
   });
 });
@@ -150,11 +150,11 @@ describe("ApiKeysView — konfirmasi ketik nama outlet (6.6, 6.14)", () => {
     const user = userEvent.setup();
 
     await screen.findByText("OUTLET_001");
-    await user.click(screen.getByRole("button", { name: /rotate/i }));
+    await user.click(screen.getByRole("button", { name: "Ganti key" }));
 
     const dialog = await screen.findByRole("dialog");
     const tombol = within(dialog).getByRole("button", {
-      name: /rotate key/i,
+      name: /ganti key/i,
     });
 
     expect(tombol).toBeDisabled();
@@ -183,7 +183,7 @@ describe("ApiKeysView — konfirmasi ketik nama outlet (6.6, 6.14)", () => {
     const user = userEvent.setup();
 
     await screen.findByText("OUTLET_001");
-    await user.click(screen.getByRole("button", { name: /rotate/i }));
+    await user.click(screen.getByRole("button", { name: "Ganti key" }));
     await screen.findByRole("dialog");
 
     expect(dipanggil).toBe(0);
@@ -194,7 +194,7 @@ describe("ApiKeysView — konfirmasi ketik nama outlet (6.6, 6.14)", () => {
     const user = userEvent.setup();
 
     await screen.findByText("OUTLET_001");
-    await user.click(screen.getByRole("button", { name: /revoke/i }));
+    await user.click(screen.getByRole("button", { name: "Cabut key" }));
 
     const dialog = await screen.findByRole("dialog");
     expect(
@@ -224,7 +224,7 @@ describe("ApiKeysView — daftar (6.1)", () => {
     renderWithQuery(<ApiKeysView />);
     await screen.findByText("OUTLET_001");
 
-    expect(screen.getByRole("button", { name: /revoke/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cabut key" })).toBeDisabled();
   });
 });
 
@@ -238,15 +238,15 @@ describe("ApiKeysView — nama outlet (UI-08)", () => {
 });
 
 describe("ApiKeysView — aksi destruktif dibedakan (UI-13)", () => {
-  it("Revoke bergaya destruktif, Rotate tidak", async () => {
+  it("Cabut key bergaya destruktif, Ganti key tidak", async () => {
     renderWithQuery(<ApiKeysView />);
 
     const baris = (await screen.findByText("OUTLET_001")).closest("tr")!;
     expect(
-      within(baris).getByRole("button", { name: "Revoke" }).className,
+      within(baris).getByRole("button", { name: "Cabut key" }).className,
     ).toMatch(/text-destructive/);
     expect(
-      within(baris).getByRole("button", { name: "Rotate" }).className,
+      within(baris).getByRole("button", { name: "Ganti key" }).className,
     ).not.toMatch(/text-destructive/);
   });
 });

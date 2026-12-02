@@ -57,6 +57,8 @@ import {
 } from "@/lib/user-guard";
 import type { UserAdmin } from "@/types/domain";
 import { PageHeader } from "@/components/layout/page-header";
+import { NAMA_ROLE } from "@/lib/auth/access";
+import type { Role } from "@/lib/auth/current-user";
 import { teksOutlet } from "@/components/outlet/outlet-label";
 import { useOutlets } from "@/hooks/use-sales";
 import { Paginasi } from "@/components/layout/paginasi";
@@ -231,7 +233,7 @@ export function UsersView({ sayaId }: { sayaId: number }) {
                   <SelectContent>
                     {ROLE.map((r) => (
                       <SelectItem key={r} value={r}>
-                        {r}
+                        {NAMA_ROLE[r]}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -343,7 +345,9 @@ export function UsersView({ sayaId }: { sayaId: number }) {
                             ) : null}
                           </TableCell>
                           <TableCell>{u.full_name ?? "—"}</TableCell>
-                          <TableCell>{u.role}</TableCell>
+                          <TableCell>
+                            {NAMA_ROLE[u.role as Role] ?? u.role}
+                          </TableCell>
                           <TableCell>{u.outlet_code ?? "—"}</TableCell>
                           <TableCell>
                             <Badge

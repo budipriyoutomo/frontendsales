@@ -30,6 +30,7 @@ import {
 import {
   STATUS_PESAN,
   URUTAN_STATUS_PESAN,
+  teksPeringatan,
   type StatusPesan,
 } from "@/lib/closing";
 import {
@@ -103,10 +104,14 @@ export function ClosingMessagesView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Pesan RabbitMQ"
+        title="Pesan Closing Masuk"
         description="Semua pesan closing report yang diterima consumer, termasuk duplikat dan yang ditolak. Buka detail pesan untuk melihat alasan dan JSON aslinya."
         details={
           <>
+            <p>
+              Pesan dibaca consumer dari antrean RabbitMQ (event{" "}
+              <code>closingreport.submitted</code>) yang dikirim Colorplate.
+            </p>
             <p>
               Kiriman ulang dicatat sebagai duplikat. Pesan yang ditolak tidak
               tersimpan sebagai laporan dan masuk antrean DLQ.
@@ -231,7 +236,7 @@ export function ClosingMessagesView() {
                               key={w}
                               className="text-amber-800 dark:text-amber-400"
                             >
-                              {w}
+                              {teksPeringatan(w)}
                             </div>
                           ))}
                         </TableCell>

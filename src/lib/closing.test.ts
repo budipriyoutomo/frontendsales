@@ -8,6 +8,7 @@ import {
   formatRupiahItem,
   formatSelisih,
   totalBaris,
+  teksPeringatan,
 } from "@/lib/closing";
 import type { ClosingComparisonRow } from "@/types/domain";
 
@@ -153,5 +154,19 @@ describe("formatRupiahItem (harga v3, string desimal dari API)", () => {
     expect(formatRupiahItem(null)).toBe("—");
     expect(formatRupiahItem(undefined)).toBe("—");
     expect(formatRupiahItem("abc")).toBe("—");
+  });
+});
+
+describe("teksPeringatan (UI-16)", () => {
+  it("peringatan teknis consumer diterjemahkan untuk pengguna", () => {
+    expect(teksPeringatan("outlet belum terdaftar di api_keys")).toBe(
+      "Outlet belum punya API key",
+    );
+  });
+
+  it("peringatan lain tampil apa adanya", () => {
+    expect(teksPeringatan("compensation negatif: 2 menu")).toBe(
+      "compensation negatif: 2 menu",
+    );
   });
 });

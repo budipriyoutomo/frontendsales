@@ -1,5 +1,24 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Glosarium istilah UI
+
+Satu istilah untuk satu hal, dipakai sama di menu, judul halaman, tombol, dan
+pesan. Istilah teknis (RabbitMQ, `api_keys`) hanya muncul di bagian "Cara
+kerja", bukan di judul.
+
+| Pakai                      | Jangan                             | Catatan                                       |
+| -------------------------- | ---------------------------------- | --------------------------------------------- |
+| Laporan Closing            | Closing Report                     | Judul halaman `/closing`                      |
+| Mapping Menu Closing       | Mapping Closing                    | Menu dan judul `/closing-menu`                |
+| Pesan Closing Masuk        | Pesan RabbitMQ                     | RabbitMQ disebut di "Cara kerja"              |
+| Grup Produk                | Product Group                      | Menu dan judul `/product-group`               |
+| Ganti key / Cabut key      | Rotate / Revoke                    | Tombol di API Key                             |
+| Admin / Manajer / Outlet   | admin / manager / outlet           | Nama role; nilai mentah tetap di API          |
+| Outlet belum punya API key | outlet belum terdaftar di api_keys | `teksPeringatan` di `lib/closing.ts`          |
+| Nama (KODE)                | KODE saja                          | Outlet di dropdown; tabel pakai `OutletLabel` |
+
+Label menu ada di `src/lib/auth/access.ts` (`NAV`, `NAMA_ROLE`).
+
 ## Getting Started
 
 First, run the development server:

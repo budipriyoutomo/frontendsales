@@ -361,7 +361,7 @@ describe("UsersView — form di dialog dan pilihan outlet (UI-17, UI-15)", () =>
 
     await bukaForm(user_);
     await user_.click(screen.getByRole("combobox", { name: /role/i }));
-    await user_.click(await screen.findByRole("option", { name: /manager/i }));
+    await user_.click(await screen.findByRole("option", { name: "Manajer" }));
 
     expect(screen.queryByRole("combobox", { name: /^outlet/i })).toBeNull();
   });
@@ -389,5 +389,15 @@ describe("UsersView — form di dialog dan pilihan outlet (UI-17, UI-15)", () =>
         screen.queryByRole("dialog", { name: "Tambah pengguna" }),
       ).toBeNull(),
     );
+  });
+});
+
+describe("UsersView — nama role (UI-16)", () => {
+  it("kolom role memakai nama tampilan, bukan nilai mentah", async () => {
+    renderWithQuery(<UsersView sayaId={1} />);
+
+    const baris = (await screen.findByText("u2@maharasa.id")).closest("tr")!;
+    expect(within(baris).getByText("Manajer")).toBeInTheDocument();
+    expect(within(baris).queryByText("manager")).toBeNull();
   });
 });

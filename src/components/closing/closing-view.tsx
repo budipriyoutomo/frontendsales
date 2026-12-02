@@ -85,7 +85,7 @@ export function ClosingView({ role }: { role: Role }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Closing Report"
+        title="Laporan Closing"
         description="Laporan closing harian per outlet (terjual, waste, adjustment, kompensasi) yang dikirim sistem closing, dibandingkan dengan penjualan POS."
       />
 

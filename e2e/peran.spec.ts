@@ -13,7 +13,7 @@ test.describe("Admin (8.3)", () => {
       "Transaksi",
       "Status Sync",
       "API Key",
-      "Product Group",
+      "Grup Produk",
       "Pengguna",
     ]) {
       await expect(nav.getByRole("link", { name: menu })).toBeVisible();
@@ -58,7 +58,7 @@ test.describe("Manager (8.3)", () => {
     await expect(nav.getByRole("link", { name: "Transaksi" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "API Key" })).toBeHidden();
     await expect(nav.getByRole("link", { name: "Pengguna" })).toBeHidden();
-    await expect(nav.getByRole("link", { name: "Product Group" })).toBeHidden();
+    await expect(nav.getByRole("link", { name: "Grup Produk" })).toBeHidden();
   });
 
   test("membuka /product-group langsung mendapat 403, isinya tidak terkirim (10.16)", async ({

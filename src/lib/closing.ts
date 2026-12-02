@@ -141,3 +141,15 @@ export function formatLokasiError(loc: unknown): string {
 export function formatJson(nilai: unknown): string {
   return JSON.stringify(nilai, null, 2);
 }
+
+/**
+ * Peringatan consumer closing ditulis untuk log server. Yang punya padanan
+ * untuk pengguna diterjemahkan (UI-16); sisanya tampil apa adanya.
+ */
+const PERINGATAN: Record<string, string> = {
+  "outlet belum terdaftar di api_keys": "Outlet belum punya API key",
+};
+
+export function teksPeringatan(w: string): string {
+  return PERINGATAN[w] ?? w;
+}

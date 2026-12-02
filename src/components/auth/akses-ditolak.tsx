@@ -1,13 +1,8 @@
 import Link from "next/link";
 import { ShieldX } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { NAMA_ROLE } from "@/lib/auth/access";
 import type { Role } from "@/lib/auth/current-user";
-
-const NAMA_ROLE: Record<Role, string> = {
-  admin: "Admin",
-  manager: "Manager",
-  outlet: "Outlet",
-};
 
 /**
  * Halaman 403 yang jelas (TODO 3.4).

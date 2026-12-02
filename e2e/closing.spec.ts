@@ -105,7 +105,7 @@ test.describe("Closing report (11.6)", () => {
     const nav = page.getByRole("navigation", { name: /menu utama/i }).first();
     await expect(nav.getByRole("link", { name: "Closing" })).toBeVisible();
     await expect(
-      nav.getByRole("link", { name: "Mapping Closing" }),
+      nav.getByRole("link", { name: "Mapping Menu Closing" }),
     ).toBeHidden();
 
     await page.goto("/closing-menu");
@@ -120,7 +120,7 @@ test.describe("Closing report (11.6)", () => {
     await page
       .getByRole("navigation", { name: /menu utama/i })
       .first()
-      .getByRole("link", { name: "Pesan RabbitMQ" })
+      .getByRole("link", { name: "Pesan Closing Masuk" })
       .click();
     await expect(page).toHaveURL(/\/closing-pesan/);
 
@@ -142,7 +142,7 @@ test.describe("Closing report (11.6)", () => {
 
     const nav = page.getByRole("navigation", { name: /menu utama/i }).first();
     await expect(
-      nav.getByRole("link", { name: "Pesan RabbitMQ" }),
+      nav.getByRole("link", { name: "Pesan Closing Masuk" }),
     ).toBeHidden();
 
     await page.goto("/closing-pesan");

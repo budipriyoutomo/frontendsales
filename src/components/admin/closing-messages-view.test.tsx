@@ -115,9 +115,7 @@ describe("ClosingMessagesView — daftar", () => {
 
     const baru = screen.getByText("pesan-1").closest("tr")!;
     expect(within(baru).getByText("Baru")).toBeVisible();
-    expect(
-      within(baru).getByText("outlet belum terdaftar di api_keys"),
-    ).toBeVisible();
+    expect(within(baru).getByText("Outlet belum punya API key")).toBeVisible();
     expect(within(baru).getByText("12")).toBeVisible();
   });
 

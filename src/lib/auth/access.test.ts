@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  NAMA_ROLE,
   NAV,
   NAV_SECTIONS,
   bolehLihatPemilihOutlet,
@@ -20,7 +21,7 @@ describe("navUntukRole (3.2, 3.7)", () => {
 
     expect(menu).not.toContain("API Key");
     expect(menu).not.toContain("Pengguna");
-    expect(menu).not.toContain("Product Group");
+    expect(menu).not.toContain("Grup Produk");
     expect(menu).not.toContain("Brand");
     // Tapi tetap melihat yang memang haknya.
     expect(menu).toContain("Dashboard");
@@ -123,5 +124,25 @@ describe("bolehLihatPemilihOutlet (3.8)", () => {
   it("admin dan manager melihat pemilih outlet", () => {
     expect(bolehLihatPemilihOutlet("admin")).toBe(true);
     expect(bolehLihatPemilihOutlet("manager")).toBe(true);
+  });
+});
+
+describe("istilah menu (UI-16)", () => {
+  it("label menu memakai istilah Indonesia yang sama dengan judul halaman", () => {
+    const semua = NAV.map((n) => n.label);
+
+    expect(semua).toContain("Grup Produk");
+    expect(semua).toContain("Mapping Menu Closing");
+    expect(semua).toContain("Pesan Closing Masuk");
+    expect(semua).not.toContain("Product Group");
+    expect(semua).not.toContain("Pesan RabbitMQ");
+  });
+
+  it("nama role untuk tampilan", () => {
+    expect(NAMA_ROLE).toEqual({
+      admin: "Admin",
+      manager: "Manajer",
+      outlet: "Outlet",
+    });
   });
 });

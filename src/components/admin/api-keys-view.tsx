@@ -82,12 +82,12 @@ export function ApiKeysView() {
       if (apiKey) setKeyBaru({ outletCode: outlet_code, apiKey });
     },
     onError: (error) => {
-      // 409 berarti outletnya sudah punya key — arahkan ke Rotate, jangan
+      // 409 berarti outletnya sudah punya key — arahkan ke Ganti key, jangan
       // biarkan tampil sebagai "terjadi kesalahan" (TODO 6.2).
       if (error instanceof ApiError && error.status === 409) {
         toast.error("Outlet ini sudah punya API key", {
           description:
-            "Gunakan tombol Rotate pada barisnya untuk mengganti key yang ada.",
+            "Gunakan tombol Ganti key pada barisnya untuk mengganti key yang ada.",
         });
         return;
       }
@@ -111,7 +111,9 @@ export function ApiKeysView() {
       if (apiKey) setKeyBaru({ outletCode: outlet_code, apiKey });
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Rotate gagal."),
+      toast.error(
+        error instanceof Error ? error.message : "Gagal mengganti key.",
+      ),
   });
 
   const revoke = useMutation({
@@ -125,7 +127,9 @@ export function ApiKeysView() {
       toast.success("API key dicabut. POS outlet ini berhenti mengirim data.");
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Revoke gagal."),
+      toast.error(
+        error instanceof Error ? error.message : "Gagal mencabut key.",
+      ),
   });
 
   const sedangProses = rotate.isPending || revoke.isPending;
@@ -192,7 +196,7 @@ export function ApiKeysView() {
                 }
               >
                 {sudahAda
-                  ? `${kodeBaru} sudah punya API key — pakai Rotate di daftar untuk menggantinya.`
+                  ? `${kodeBaru} sudah punya API key — pakai Ganti key di daftar untuk menggantinya.`
                   : mirip
                     ? `Mirip ${mirip} yang sudah punya API key. Kode outlet membedakan huruf besar/kecil — pastikan bukan salah ketik.`
                     : "Harus sama persis dengan kode outlet di mesin POS."}
@@ -273,7 +277,7 @@ export function ApiKeysView() {
                                 })
                               }
                             >
-                              Rotate
+                              Ganti key
                             </Button>
                             <Button
                               variant="destructive"
@@ -286,7 +290,7 @@ export function ApiKeysView() {
                                 })
                               }
                             >
-                              Revoke
+                              Cabut key
                             </Button>
                           </div>
                         </TableCell>
@@ -314,7 +318,7 @@ export function ApiKeysView() {
           if (!open) setKonfirmasi(null);
         }}
         judul={
-          konfirmasi?.aksi === "revoke" ? "Cabut API key" : "Rotate API key"
+          konfirmasi?.aksi === "revoke" ? "Cabut API key" : "Ganti API key"
         }
         keterangan={
           konfirmasi?.aksi === "revoke"
@@ -322,7 +326,7 @@ export function ApiKeysView() {
             : `Key lama outlet ${konfirmasi?.outletCode} langsung tidak berlaku. POS di sana berhenti mengirim data sampai key baru dipasang.`
         }
         teksKonfirmasi={konfirmasi?.outletCode ?? ""}
-        labelAksi={konfirmasi?.aksi === "revoke" ? "Cabut key" : "Rotate key"}
+        labelAksi={konfirmasi?.aksi === "revoke" ? "Cabut key" : "Ganti key"}
         sedangProses={sedangProses}
         onKonfirmasi={() => {
           if (!konfirmasi) return;

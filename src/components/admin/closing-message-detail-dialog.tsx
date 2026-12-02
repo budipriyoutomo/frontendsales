@@ -20,7 +20,7 @@ import {
 import { KartuSkeleton, KeadaanGagal } from "@/components/dashboard/states";
 import { StatusPesanBadge } from "@/components/closing/closing-status-badge";
 import { useClosingMessage } from "@/hooks/use-closing";
-import { formatJson, formatLokasiError } from "@/lib/closing";
+import { formatJson, formatLokasiError, teksPeringatan } from "@/lib/closing";
 import {
   formatAngka,
   formatTanggal,
@@ -142,7 +142,7 @@ export function ClosingMessageDetailDialog({
                 <h3 className="text-sm font-medium">Peringatan</h3>
                 <ul className="list-inside list-disc text-sm text-amber-800 dark:text-amber-400">
                   {data.warnings.map((w) => (
-                    <li key={w}>{w}</li>
+                    <li key={w}>{teksPeringatan(w)}</li>
                   ))}
                 </ul>
               </section>
