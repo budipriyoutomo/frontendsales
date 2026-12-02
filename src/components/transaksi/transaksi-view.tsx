@@ -123,7 +123,7 @@ export function TransaksiView({ role }: { role: Role }) {
               }
             >
               <div className="overflow-x-auto">
-                <Table>
+                <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Tanggal</TableHead>

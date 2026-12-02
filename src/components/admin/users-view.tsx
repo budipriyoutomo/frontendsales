@@ -242,7 +242,7 @@ export function UsersView({ sayaId }: { sayaId: number }) {
           ) : (
             <div>
               <div className="overflow-x-auto">
-                <Table>
+                <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Email</TableHead>

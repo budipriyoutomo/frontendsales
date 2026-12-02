@@ -188,7 +188,7 @@ export function ClosingMessagesView() {
               }
             >
               <div className="overflow-x-auto">
-                <Table>
+                <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Diterima</TableHead>

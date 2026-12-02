@@ -324,7 +324,7 @@ export function ProductsView() {
                     : "overflow-x-auto"
                 }
               >
-                <Table>
+                <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
                       <TableHead>ProductID</TableHead>

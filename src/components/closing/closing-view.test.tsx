@@ -42,6 +42,13 @@ function baris(nama: string, lain = {}) {
   };
 }
 
+/** Butir peringatan di Alert closing (UI-11): badge jumlah + teks. */
+async function harapButir(teks: RegExp, jumlah: string) {
+  const alert = await screen.findByRole("alert", { name: /perlu perhatian/i });
+  const li = within(alert).getByText(teks).closest("li")!;
+  expect(within(li).getByText(jumlah)).toHaveAttribute("data-slot", "badge");
+}
+
 let permintaanComparison: URLSearchParams[];
 
 beforeEach(() => {
@@ -344,9 +351,7 @@ describe("ClosingView — perbandingan POS", () => {
       "0",
       "0",
     ]);
-    expect(
-      screen.getByText(/2 produk POS terjual tetapi tidak ada menunya/),
-    ).toBeVisible();
+    await harapButir(/produk POS terjual tetapi tidak ada menunya/, "2");
   });
 
   it("transaksi POS bukan Colorplate tampil dengan data master produk", async () => {
@@ -421,9 +426,7 @@ describe("ClosingView — perbandingan POS", () => {
     expect(
       within(kopi).getByText("Master belum punya Product Code"),
     ).toBeVisible();
-    expect(
-      screen.getByText(/2 di antaranya belum cocok dengan master produk/),
-    ).toBeVisible();
+    await harapButir(/di antaranya belum cocok dengan master produk/, "2");
     expect(
       screen.getByRole("link", { name: "Buka master produk" }),
     ).toHaveAttribute("href", "/produk");
@@ -432,9 +435,7 @@ describe("ClosingView — perbandingan POS", () => {
   it("admin hanya diminta memetakan menu yang belum dipetakan", async () => {
     renderWithQuery(<ClosingView role="admin" />);
 
-    expect(
-      await screen.findByText(/1 menu belum punya angka POS/),
-    ).toBeVisible();
+    await harapButir(/menu belum punya angka POS/, "1");
   });
 
   it("tidak mengirim brand — endpoint closing tidak menerimanya", async () => {
@@ -488,7 +489,7 @@ describe("ClosingView — perbandingan POS", () => {
 
     await screen.findByText("Menu 1");
     expect(screen.queryByText("Menu 51")).toBeNull();
-    expect(screen.getByText(/1 menu belum punya angka POS/)).toBeVisible();
+    await harapButir(/menu belum punya angka POS/, "1");
     expect(screen.getByText(/Halaman 1 dari 2 · 51 baris/)).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Berikutnya" }));
@@ -701,5 +702,48 @@ describe("ClosingView — nama outlet (UI-08)", () => {
     const row = (await screen.findByText("Salmon Nigiri")).closest("tr")!;
     const sel = (await within(row).findByText("Sentul")).closest("td")!;
     expect(within(sel).getByText("STTSM")).toBeInTheDocument();
+  });
+});
+
+describe("ClosingView — tata letak tabel (UI-09, UI-11)", () => {
+  it("tiga kolom pertama menempel di kiri saat tabel digulir ke samping", async () => {
+    renderWithQuery(<ClosingView role="admin" />);
+
+    const row = (await screen.findByText("Salmon Nigiri")).closest("tr")!;
+    const sel = within(row).getAllByRole("cell");
+    for (const c of sel.slice(0, 3)) expect(c.className).toMatch(/\bsticky\b/);
+    expect(sel[3].className).not.toMatch(/\bsticky\b/);
+
+    for (const nama of [/tgl\. produksi/i, /^outlet$/i, /^menu$/i]) {
+      expect(
+        screen.getByRole("columnheader", { name: nama }).className,
+      ).toMatch(/\bsticky\b/);
+    }
+  });
+
+  it("peringatan dikumpulkan dalam satu Alert dengan aksi berupa link", async () => {
+    renderWithQuery(<ClosingView role="admin" />);
+
+    const alert = await screen.findByRole("alert", {
+      name: /perlu perhatian/i,
+    });
+    expect(within(alert).getAllByRole("listitem").length).toBeGreaterThan(0);
+    expect(
+      within(alert).getByRole("link", { name: /petakan menu/i }),
+    ).toHaveAttribute("href", "/closing-menu");
+  });
+
+  it("tanpa masalah → tanpa Alert", async () => {
+    server.use(
+      http.get("/api/closing-reports/comparison", () =>
+        HttpResponse.json({ success: true, data: [baris("Salmon Nigiri")] }),
+      ),
+    );
+    renderWithQuery(<ClosingView role="admin" />);
+
+    await screen.findByText("Salmon Nigiri");
+    expect(
+      screen.queryByRole("alert", { name: /perlu perhatian/i }),
+    ).toBeNull();
   });
 });

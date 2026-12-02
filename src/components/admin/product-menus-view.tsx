@@ -291,7 +291,7 @@ export function ProductMenusView() {
             />
           ) : (
             <div className="max-h-96 overflow-auto">
-              <Table>
+              <Table stickyHeader>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Menu</TableHead>
@@ -381,7 +381,7 @@ export function ProductMenusView() {
                     : "overflow-x-auto"
                 }
               >
-                <Table>
+                <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Menu terdaftar</TableHead>

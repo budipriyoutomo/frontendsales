@@ -4,6 +4,9 @@ import { OutletLabel } from "@/components/outlet/outlet-label";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { TriangleAlert } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -116,6 +119,62 @@ export function ClosingView({ role }: { role: Role }) {
   );
 }
 
+/**
+ * Tiga kolom identitas menempel di kiri (UI-09): tanpa itu, menggulir ke
+ * kolom Total menghilangkan tanggal, outlet, dan menu dari baris yang dibaca.
+ * Lebarnya tetap supaya offset `left-*` kolom berikutnya bisa dihitung.
+ * `whitespace-normal` karena TableCell bawaan `nowrap` — nama menu panjang
+ * akan melebarkan kolom melewati offset. Garis pemisah memakai shadow:
+ * dengan `border-collapse`, border sel sticky tidak ikut menempel.
+ */
+const KOLOM_TETAP = [
+  "sticky left-0 z-10 w-28 min-w-28 bg-card",
+  "sticky left-28 z-10 w-40 min-w-40 max-w-40 whitespace-normal bg-card",
+  "sticky left-68 z-10 w-56 min-w-56 max-w-56 whitespace-normal bg-card shadow-[inset_-1px_0_0_var(--border)]",
+] as const;
+
+type ButirPeringatan = {
+  n: number;
+  teks: string;
+  aksi?: { href: string; label: string };
+};
+
+/**
+ * Peringatan data Perbandingan POS dalam satu Alert (UI-11): jumlah sebagai
+ * badge, aksi sebagai link yang terlihat. Butir bernilai 0 tidak tampil.
+ */
+function PeringatanClosing({ butir }: { butir: ButirPeringatan[] }) {
+  const tampil = butir.filter((b) => b.n > 0);
+  if (!tampil.length) return null;
+
+  return (
+    <Alert variant="warning" aria-labelledby="closing-peringatan">
+      <TriangleAlert aria-hidden />
+      <AlertTitle id="closing-peringatan">Perlu perhatian</AlertTitle>
+      <AlertDescription>
+        <ul className="mt-1 space-y-1.5">
+          {tampil.map((b) => (
+            <li key={b.teks} className="flex flex-wrap items-center gap-2">
+              <Badge variant="outline" className="tabular-nums">
+                {formatAngka(b.n)}
+              </Badge>
+              <span>{b.teks}</span>
+              {b.aksi ? (
+                <Button variant="link" size="sm" className="h-auto p-0" asChild>
+                  <Link href={b.aksi.href}>
+                    {b.aksi.label}
+                    <span aria-hidden> →</span>
+                  </Link>
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
 function Perbandingan({ filter, role }: { filter: Filter; role: Role }) {
   const [includeDeleted, setIncludeDeleted] = useState(false);
   const query = useClosingComparison(filter, includeDeleted);
@@ -173,40 +232,27 @@ function Perbandingan({ filter, role }: { filter: Filter; role: Role }) {
           </div>
         </div>
 
-        {belumDipetakan > 0 && role === "admin" ? (
-          <p className="text-sm">
-            {formatAngka(belumDipetakan)} menu belum punya angka POS karena
-            belum dipetakan ke ProductID POS.{" "}
-            <Link
-              href="/closing-menu"
-              className="text-primary font-medium underline-offset-4 hover:underline"
-            >
-              Petakan menu
-            </Link>
-          </p>
-        ) : null}
-
-        {hanyaPos > 0 ? (
-          <p className="text-sm">
-            {formatAngka(hanyaPos)} produk POS terjual tetapi tidak ada menunya
-            di Colorplate.
-          </p>
-        ) : null}
-
-        {belumMaster > 0 ? (
-          <p className="text-sm">
-            {formatAngka(belumMaster)} di antaranya belum cocok dengan master
-            produk, jadi rekapnya belum bisa dikirim ke API.{" "}
-            {role === "admin" ? (
-              <Link
-                href="/produk"
-                className="text-primary font-medium underline-offset-4 hover:underline"
-              >
-                Buka master produk
-              </Link>
-            ) : null}
-          </p>
-        ) : null}
+        <PeringatanClosing
+          butir={[
+            {
+              n: role === "admin" ? belumDipetakan : 0,
+              teks: "menu belum punya angka POS karena belum dipetakan ke ProductID POS.",
+              aksi: { href: "/closing-menu", label: "Petakan menu" },
+            },
+            {
+              n: hanyaPos,
+              teks: "produk POS terjual tetapi tidak ada menunya di Colorplate.",
+            },
+            {
+              n: belumMaster,
+              teks: "produk POS di antaranya belum cocok dengan master produk, jadi rekapnya belum bisa dikirim ke API.",
+              aksi:
+                role === "admin"
+                  ? { href: "/produk", label: "Buka master produk" }
+                  : undefined,
+            },
+          ]}
+        />
 
         {query.isPending ? (
           <KartuSkeleton baris={8} />
@@ -225,12 +271,18 @@ function Perbandingan({ filter, role }: { filter: Filter; role: Role }) {
                 query.isFetching && "opacity-60 transition-opacity",
               )}
             >
-              <Table>
+              <Table stickyHeader>
                 <TableHeader>
                   <TableRow>
-                    <TableHead rowSpan={2}>Tgl. produksi</TableHead>
-                    <TableHead rowSpan={2}>Outlet</TableHead>
-                    <TableHead rowSpan={2}>Menu</TableHead>
+                    <TableHead rowSpan={2} className={KOLOM_TETAP[0]}>
+                      Tgl. produksi
+                    </TableHead>
+                    <TableHead rowSpan={2} className={KOLOM_TETAP[1]}>
+                      Outlet
+                    </TableHead>
+                    <TableHead rowSpan={2} className={KOLOM_TETAP[2]}>
+                      Menu
+                    </TableHead>
                     <TableHead
                       colSpan={4}
                       scope="colgroup"
@@ -281,13 +333,15 @@ function Perbandingan({ filter, role }: { filter: Filter; role: Role }) {
                       <TableRow
                         key={`${b.outlet_code}-${b.production_date}-${b.menu_id ?? `pos-${b.products?.[0]?.product_id}`}`}
                       >
-                        <TableCell className="whitespace-nowrap">
+                        <TableCell
+                          className={cn("whitespace-nowrap", KOLOM_TETAP[0])}
+                        >
                           {formatTanggal(b.production_date)}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className={KOLOM_TETAP[1]}>
                           <OutletLabel code={b.outlet_code} />
                         </TableCell>
-                        <TableCell>
+                        <TableCell className={KOLOM_TETAP[2]}>
                           {b.menu_id ? (
                             <>
                               <div className="font-medium">{b.menu_name}</div>
@@ -484,7 +538,7 @@ function DaftarLaporan({ filter }: { filter: Filter }) {
             }
           >
             <div className="overflow-x-auto">
-              <Table>
+              <Table stickyHeader>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Tgl. closing</TableHead>

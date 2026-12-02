@@ -318,7 +318,7 @@ export function BrandsView() {
             ) : (
               <div>
                 <div className="overflow-x-auto">
-                  <Table>
+                  <Table stickyHeader>
                     <TableHeader>
                       <TableRow>
                         <TableHead>Kode</TableHead>
@@ -425,7 +425,7 @@ export function BrandsView() {
             ) : (
               <div>
                 <div className="overflow-x-auto">
-                  <Table>
+                  <Table stickyHeader>
                     <TableHeader>
                       <TableRow>
                         <TableHead>Outlet</TableHead>

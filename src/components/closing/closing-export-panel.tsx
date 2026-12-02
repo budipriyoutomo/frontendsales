@@ -180,7 +180,10 @@ export function ClosingExportPanel({ filter }: { filter: Filter }) {
                   status.isFetching && "opacity-60 transition-opacity",
                 )}
               >
-                <Table aria-label="Status kirim per outlet dan tanggal produksi">
+                <Table
+                  stickyHeader
+                  aria-label="Status kirim per outlet dan tanggal produksi"
+                >
                   <TableHeader>
                     <TableRow>
                       <TableHead>Tgl. produksi</TableHead>
@@ -542,7 +545,7 @@ function RiwayatKiriman({
             }
           >
             <div className="overflow-x-auto">
-              <Table aria-label="Riwayat kiriman">
+              <Table stickyHeader aria-label="Riwayat kiriman">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Dikirim</TableHead>

@@ -263,7 +263,7 @@ export function ProductGroupsView() {
           ) : (
             <div>
               <div className="overflow-x-auto">
-                <Table>
+                <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Group</TableHead>
