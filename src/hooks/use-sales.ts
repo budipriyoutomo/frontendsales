@@ -156,14 +156,21 @@ export function useBrands(aktif: boolean) {
   });
 }
 
-export function useSyncStatus() {
+/**
+ * `refetchInterval` default 60 detik untuk halaman Status Sync. Badge di
+ * sidebar (UI-19) memakai interval lebih jarang; react-query mengikuti
+ * interval terpendek di antara pemakai yang sedang aktif.
+ */
+export function useSyncStatus({
+  refetchInterval = 60_000,
+}: { refetchInterval?: number } = {}) {
   return useQuery({
     queryKey: ["sync-status"],
     queryFn: ({ signal }) =>
       api.request<SyncStatusRow[]>("/api/outlets/sync-status", { signal }),
     // Halaman ini soal "apakah POS masih mengirim data" — data basi di sini
     // justru menyembunyikan masalah yang ingin dilihat (TODO 7.3).
-    refetchInterval: 60_000,
+    refetchInterval,
     staleTime: 30_000,
   });
 }

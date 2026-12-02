@@ -185,3 +185,38 @@ describe("SyncStatusView — nama outlet (UI-08)", () => {
     expect(within(sel).getByText("OUT_AKTIF")).toBeInTheDocument();
   });
 });
+
+describe("SyncStatusView — ringkasan (UI-19)", () => {
+  it("baris ringkas di atas tabel", async () => {
+    server.use(
+      handler([
+        {
+          outlet_code: "OUT_AKTIF",
+          last_synced_at: jamLalu(1),
+          last_sale_date: "2026-09-12",
+          transactions_last_30_days: 20,
+        },
+        {
+          outlet_code: "OUT_MATI",
+          last_synced_at: jamLalu(48),
+          last_sale_date: "2026-09-10",
+          transactions_last_30_days: 5,
+        },
+        {
+          outlet_code: "OUT_BARU",
+          last_synced_at: null,
+          last_sale_date: null,
+          transactions_last_30_days: 0,
+        },
+      ]),
+    );
+
+    renderWithQuery(<SyncStatusView />);
+
+    expect(
+      await screen.findByText(
+        "1 tidak mengirim data · 1 belum pernah sync · 1 normal",
+      ),
+    ).toBeVisible();
+  });
+});

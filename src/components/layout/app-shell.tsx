@@ -12,6 +12,8 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
+import { useSyncStatus } from "@/hooks/use-sales";
+import { jumlahBermasalah, ringkasKesegaran } from "@/lib/sync-status";
 import { UserMenu } from "@/components/layout/user-menu";
 import { ThemeToggle } from "@/components/tampilan/theme-toggle";
 import { NamaOutletProvider } from "@/components/outlet/outlet-label";
@@ -32,6 +34,12 @@ export function AppShell({
   children: ReactNode;
 }) {
   const [drawerTerbuka, setDrawerTerbuka] = useState(false);
+  // Badge Status Sync (UI-19): cukup diperbarui tiap 5 menit di luar
+  // halamannya sendiri.
+  const sync = useSyncStatus({ refetchInterval: 5 * 60_000 });
+  const badge = {
+    "/status-sync": jumlahBermasalah(ringkasKesegaran(sync.data ?? [])),
+  };
 
   return (
     // Nama outlet dicari dari `/api/outlets` — admin & manager saja (UI-08).
@@ -77,7 +85,7 @@ export function AppShell({
             {/* Menempel di bawah header supaya menu tetap terlihat saat
               halaman panjang digulir. */}
             <div className="sticky top-14 max-h-[calc(100dvh-3.5rem)] overflow-y-auto p-3">
-              <SidebarNav items={nav} />
+              <SidebarNav items={nav} badge={badge} />
             </div>
           </aside>
 

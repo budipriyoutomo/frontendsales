@@ -26,6 +26,8 @@ import {
 import {
   labelKesegaran,
   nilaiKesegaran,
+  ringkasKesegaran,
+  teksRingkasan,
   urutkanMendesak,
   varianBadge,
   type Kesegaran,
@@ -74,7 +76,10 @@ export function SyncStatusView() {
               keterangan="Belum ada outlet yang terdaftar mengirim data."
             />
           ) : (
-            <div>
+            <div className="space-y-3">
+              <p className="text-sm font-medium" aria-live="polite">
+                {teksRingkasan(ringkasKesegaran(query.data ?? [], sekarang))}
+              </p>
               <div className="overflow-x-auto">
                 <Table stickyHeader>
                   <TableHeader>

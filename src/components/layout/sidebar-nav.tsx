@@ -35,9 +35,12 @@ const IKON = {
 export function SidebarNav({
   items,
   onNavigate,
+  badge,
 }: {
   items: NavItem[];
   onNavigate?: () => void;
+  /** Angka perhatian per `href`, mis. outlet bermasalah di Status Sync. */
+  badge?: Record<string, number>;
 }) {
   const pathname = usePathname();
 
@@ -74,6 +77,7 @@ export function SidebarNav({
                 pathname === item.href || pathname.startsWith(`${item.href}/`)
               }
               onNavigate={onNavigate}
+              jumlah={badge?.[item.href] ?? 0}
             />
           ))}
         </div>
@@ -86,10 +90,12 @@ function NavLink({
   item,
   aktif,
   onNavigate,
+  jumlah,
 }: {
   item: NavItem;
   aktif: boolean;
   onNavigate?: () => void;
+  jumlah: number;
 }) {
   const Ikon = IKON[item.icon];
 
@@ -108,6 +114,12 @@ function NavLink({
     >
       <Ikon aria-hidden className="size-4 shrink-0" />
       {item.label}
+      {jumlah > 0 ? (
+        <span className="bg-destructive ml-auto rounded-full px-1.5 text-xs leading-5 font-semibold text-white tabular-nums">
+          <span aria-hidden>{jumlah}</span>
+          <span className="sr-only">, {jumlah} outlet bermasalah</span>
+        </span>
+      ) : null}
     </Link>
   );
 }
