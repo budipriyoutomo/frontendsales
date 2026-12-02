@@ -94,7 +94,36 @@ describe("BrandsView — daftar brand", () => {
   });
 });
 
+/** Form tambah brand ada di dialog, dibuka dari tombol header (UI-17). */
+async function bukaForm(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Tambah brand" }));
+  await screen.findByRole("dialog", { name: "Tambah brand" });
+}
+
 describe("BrandsView — tambah brand", () => {
+  it("form tidak selalu terbuka; berhasil menutup dialog (UI-17)", async () => {
+    server.use(
+      http.post("/api/brands", () =>
+        HttpResponse.json(
+          { success: true, data: brand(3, "BRU", "Baru") },
+          { status: 201 },
+        ),
+      ),
+    );
+    renderWithQuery(<BrandsView />);
+    const user = userEvent.setup();
+
+    expect(screen.queryByLabelText("Kode")).toBeNull();
+    await bukaForm(user);
+    await user.type(screen.getByLabelText("Kode"), "bru");
+    await user.type(screen.getByLabelText("Nama brand"), "Baru");
+    await user.click(screen.getByRole("button", { name: /simpan brand/i }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Tambah brand" })).toBeNull(),
+    );
+  });
+
   it("menampilkan pratinjau kode dan mengirim input apa adanya", async () => {
     let body: unknown = null;
     server.use(
@@ -110,12 +139,13 @@ describe("BrandsView — tambah brand", () => {
     renderWithQuery(<BrandsView />);
     const user = userEvent.setup();
 
+    await bukaForm(user);
     await user.type(screen.getByLabelText("Kode"), " bru");
     expect(screen.getByText(/akan tersimpan sebagai/i)).toHaveTextContent(
       "BRU",
     );
     await user.type(screen.getByLabelText("Nama brand"), "Baru");
-    await user.click(screen.getByRole("button", { name: /tambah brand/i }));
+    await user.click(screen.getByRole("button", { name: /simpan brand/i }));
 
     await waitFor(() => expect(body).toEqual({ code: " bru", name: "Baru" }));
     await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
@@ -131,9 +161,9 @@ describe("BrandsView — tambah brand", () => {
     );
 
     renderWithQuery(<BrandsView />);
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: /tambah brand/i }));
+    const user = userEvent.setup();
+    await bukaForm(user);
+    await user.click(screen.getByRole("button", { name: /simpan brand/i }));
 
     expect(await screen.findByText(/kode brand wajib/i)).toBeInTheDocument();
     expect(screen.getByText(/nama brand wajib/i)).toBeInTheDocument();
@@ -153,9 +183,10 @@ describe("BrandsView — tambah brand", () => {
     renderWithQuery(<BrandsView />);
     const user = userEvent.setup();
 
+    await bukaForm(user);
     await user.type(screen.getByLabelText("Kode"), "mhr");
     await user.type(screen.getByLabelText("Nama brand"), "Lagi");
-    await user.click(screen.getByRole("button", { name: /tambah brand/i }));
+    await user.click(screen.getByRole("button", { name: /simpan brand/i }));
 
     expect(await screen.findByText(/sudah terdaftar/i)).toBeInTheDocument();
     expect(toastError).not.toHaveBeenCalled();

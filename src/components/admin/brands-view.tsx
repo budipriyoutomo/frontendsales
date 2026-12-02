@@ -84,6 +84,7 @@ export function BrandsView() {
   const [nama, setNama] = useState("");
   const [galat, setGalat] = useState<Galat>({});
   const [ubah, setUbah] = useState<UbahBrand | null>(null);
+  const [bukaForm, setBukaForm] = useState(false);
 
   const brands = useQuery({
     queryKey: ["brands"],
@@ -110,6 +111,7 @@ export function BrandsView() {
       setKode("");
       setNama("");
       setGalat({});
+      setBukaForm(false);
       void segarkan();
       toast.success(`Brand ${baru?.code ?? ""} ditambahkan.`);
     },
@@ -217,20 +219,30 @@ export function BrandsView() {
               </p>
             </>
           }
+          actions={
+            <Button onClick={() => setBukaForm(true)}>Tambah brand</Button>
+          }
         />
 
-        <Card>
-          <CardContent>
-            <form
-              className="flex flex-wrap items-start gap-3"
-              onSubmit={kirim}
-              noValidate
-            >
+        <Dialog
+          open={bukaForm}
+          onOpenChange={(open) => {
+            if (!tambah.isPending) setBukaForm(open);
+          }}
+        >
+          <DialogContent className="sm:max-w-md">
+            <form className="space-y-4" onSubmit={kirim} noValidate>
+              <DialogHeader>
+                <DialogTitle>Tambah brand</DialogTitle>
+                <DialogDescription>
+                  Kode tidak bisa diganti setelah disimpan.
+                </DialogDescription>
+              </DialogHeader>
               <div className="space-y-1.5">
                 <Label htmlFor="brand_code">Kode</Label>
                 <Input
                   id="brand_code"
-                  className="w-40 max-w-full"
+                  className="w-40"
                   value={kode}
                   onChange={(e) => {
                     setKode(e.target.value);
@@ -272,7 +284,7 @@ export function BrandsView() {
                 <Label htmlFor="brand_name">Nama brand</Label>
                 <Input
                   id="brand_name"
-                  className="w-72 max-w-full"
+
                   value={nama}
                   onChange={(e) => {
                     setNama(e.target.value);
@@ -293,16 +305,22 @@ export function BrandsView() {
                   </p>
                 ) : null}
               </div>
-              <Button
-                type="submit"
-                className="mt-6"
-                disabled={tambah.isPending}
-              >
-                {tambah.isPending ? "Menambah…" : "Tambah brand"}
-              </Button>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={tambah.isPending}
+                  onClick={() => setBukaForm(false)}
+                >
+                  Batal
+                </Button>
+                <Button type="submit" disabled={tambah.isPending}>
+                  {tambah.isPending ? "Menyimpan…" : "Simpan brand"}
+                </Button>
+              </DialogFooter>
             </form>
-          </CardContent>
-        </Card>
+          </DialogContent>
+        </Dialog>
 
         <Card>
           <CardContent>
