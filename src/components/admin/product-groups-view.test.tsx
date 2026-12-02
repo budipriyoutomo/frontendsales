@@ -302,3 +302,18 @@ describe("ProductGroupsView — aktif/nonaktif (10.7, 10.15)", () => {
     await waitFor(() => expect(body).toEqual({ is_active: true }));
   });
 });
+
+describe("ProductGroupsView — aksi destruktif dibedakan (UI-13)", () => {
+  it("Nonaktifkan bergaya destruktif, Aktifkan tidak", async () => {
+    renderWithQuery(<ProductGroupsView />);
+
+    const aktif = (await screen.findByText("COLORPLATE")).closest("tr")!;
+    expect(
+      within(aktif).getByRole("button", { name: "Nonaktifkan" }).className,
+    ).toMatch(/text-destructive/);
+    const nonaktif = screen.getByText("PROMO LAMA").closest("tr")!;
+    expect(
+      within(nonaktif).getByRole("button", { name: "Aktifkan" }).className,
+    ).not.toMatch(/text-destructive/);
+  });
+});

@@ -304,7 +304,7 @@ export function ProductGroupsView() {
                         </TableCell>
                         <TableCell className="text-right">
                           <Button
-                            variant="outline"
+                            variant={m.is_active ? "destructive" : "outline"}
                             size="sm"
                             onClick={() =>
                               setKonfirmasi({

@@ -97,11 +97,44 @@ describe("UsersView — pagar backend jadi UI (6.11, 6.15)", () => {
     renderWithQuery(<UsersView sayaId={1} />);
     const baris = (await screen.findByText("u2@maharasa.id")).closest("tr")!;
 
-    await userEvent
-      .setup()
-      .click(within(baris).getByRole("button", { name: /nonaktifkan/i }));
+    const pengguna = userEvent.setup();
+    await pengguna.click(
+      within(baris).getByRole("button", { name: /nonaktifkan/i }),
+    );
+    // Konfirmasi dulu (UI-13) — belum ada request sebelum dikonfirmasi.
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("u2@maharasa.id");
+    expect(dikirim).toBeNull();
+    await pengguna.click(
+      within(dialog).getByRole("button", { name: /nonaktifkan/i }),
+    );
 
     await waitFor(() => expect(dikirim).toEqual({ is_active: false }));
+  });
+
+  it("Nonaktifkan bergaya destruktif dan bisa dibatalkan (UI-13)", async () => {
+    let dipanggil = 0;
+    server.use(
+      http.patch("/api/users/2", () => {
+        dipanggil += 1;
+        return HttpResponse.json({ success: true, data: user(2, "manager") });
+      }),
+    );
+    renderWithQuery(<UsersView sayaId={1} />);
+    const baris = (await screen.findByText("u2@maharasa.id")).closest("tr")!;
+    const tombol = within(baris).getByRole("button", { name: /nonaktifkan/i });
+    expect(tombol.className).toMatch(/text-destructive/);
+
+    const pengguna = userEvent.setup();
+    await pengguna.click(tombol);
+    await pengguna.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: /batal/i,
+      }),
+    );
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(dipanggil).toBe(0);
   });
 });
 

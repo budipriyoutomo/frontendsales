@@ -16,6 +16,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -63,6 +73,7 @@ export function UsersView({ sayaId }: { sayaId: number }) {
     full_name: "",
   });
   const [resetUntuk, setResetUntuk] = useState<UserAdmin | null>(null);
+  const [nonaktifkan, setNonaktifkan] = useState<UserAdmin | null>(null);
 
   const daftar = useQuery({
     queryKey: ["users"],
@@ -110,6 +121,7 @@ export function UsersView({ sayaId }: { sayaId: number }) {
       patch: Record<string, unknown>;
     }) => api.request(`/api/users/${id}`, { method: "PATCH", body: patch }),
     onSuccess: () => {
+      setNonaktifkan(null);
       void segarkan();
       toast.success("Perubahan disimpan.");
     },
@@ -294,19 +306,14 @@ export function UsersView({ sayaId }: { sayaId: number }) {
 
                               {u.is_active ? (
                                 <Button
-                                  variant="outline"
+                                  variant="destructive"
                                   size="sm"
                                   disabled={!putusan.boleh || ubah.isPending}
                                   // Alasan tetap terbaca walau tombolnya mati.
                                   title={
                                     putusan.boleh ? undefined : putusan.alasan
                                   }
-                                  onClick={() =>
-                                    ubah.mutate({
-                                      id: u.id,
-                                      patch: { is_active: false },
-                                    })
-                                  }
+                                  onClick={() => setNonaktifkan(u)}
                                 >
                                   Nonaktifkan
                                 </Button>
@@ -350,6 +357,43 @@ export function UsersView({ sayaId }: { sayaId: number }) {
           )}
         </CardContent>
       </Card>
+
+      <AlertDialog
+        open={nonaktifkan !== null}
+        onOpenChange={(open) => {
+          if (!open && !ubah.isPending) setNonaktifkan(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Nonaktifkan pengguna?</AlertDialogTitle>
+            <AlertDialogDescription>
+              <span className="font-medium">{nonaktifkan?.email}</span> tidak
+              bisa masuk lagi sampai diaktifkan kembali. Datanya tidak dihapus.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={ubah.isPending}>
+              Batal
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={ubah.isPending}
+              onClick={(e) => {
+                // Tetap terbuka sampai PATCH selesai; ditutup di onSuccess.
+                e.preventDefault();
+                if (nonaktifkan)
+                  ubah.mutate({
+                    id: nonaktifkan.id,
+                    patch: { is_active: false },
+                  });
+              }}
+            >
+              {ubah.isPending ? "Menyimpan…" : "Nonaktifkan"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <ResetPasswordDialog
         user={resetUntuk}

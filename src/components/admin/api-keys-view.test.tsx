@@ -224,3 +224,17 @@ describe("ApiKeysView — nama outlet (UI-08)", () => {
     expect(within(sel).getByText("OUTLET_001")).toBeInTheDocument();
   });
 });
+
+describe("ApiKeysView — aksi destruktif dibedakan (UI-13)", () => {
+  it("Revoke bergaya destruktif, Rotate tidak", async () => {
+    renderWithQuery(<ApiKeysView />);
+
+    const baris = (await screen.findByText("OUTLET_001")).closest("tr")!;
+    expect(
+      within(baris).getByRole("button", { name: "Revoke" }).className,
+    ).toMatch(/text-destructive/);
+    expect(
+      within(baris).getByRole("button", { name: "Rotate" }).className,
+    ).not.toMatch(/text-destructive/);
+  });
+});

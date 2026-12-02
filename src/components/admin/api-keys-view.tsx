@@ -216,7 +216,7 @@ export function ApiKeysView() {
                               Rotate
                             </Button>
                             <Button
-                              variant="ghost"
+                              variant="destructive"
                               size="sm"
                               disabled={!k.is_active}
                               onClick={() =>
