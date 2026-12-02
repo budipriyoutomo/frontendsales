@@ -616,8 +616,9 @@ const server = createServer(async (req, res) => {
 
   // ---- penjualan ----------------------------------------------------
   if (path === "/api/sales/summary") {
+    // Seperti backend: transaksi void (Deleted != 0) tidak dihitung.
     const baris = SALES.filter(
-      (s) => !outletScope || s.outlet_code === outletScope,
+      (s) => (!outletScope || s.outlet_code === outletScope) && !s.deleted,
     );
     const total = baris.reduce((n, s) => n + s.receipt_pay_price, 0);
     return json(
