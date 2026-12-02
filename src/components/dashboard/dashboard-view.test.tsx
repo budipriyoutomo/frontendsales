@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 
 vi.mock("next/navigation", () => ({
@@ -16,8 +16,12 @@ vi.mock("@/components/dashboard/summary-cards", () => ({
 vi.mock("@/components/dashboard/daily-chart", () => ({
   DailyChart: () => null,
 }));
+let pembayaranRusak = false;
 vi.mock("@/components/dashboard/payment-summary", () => ({
-  PaymentSummary: () => null,
+  PaymentSummary: () => {
+    if (pembayaranRusak) throw new Error("rows is undefined");
+    return null;
+  },
 }));
 vi.mock("@/components/dashboard/group-recap", () => ({
   GroupRecap: () => null,
@@ -50,5 +54,26 @@ describe("DashboardView — tata letak kartu (UI-14)", () => {
       screen.queryByRole("region", { name: "Omzet per outlet" }),
     ).not.toBeInTheDocument();
     expect(gridTerlaris()).not.toHaveClass("xl:grid-cols-2");
+  });
+});
+
+describe("DashboardView — satu kartu crash (UI-01)", () => {
+  afterEach(() => {
+    pembayaranRusak = false;
+    vi.restoreAllMocks();
+  });
+
+  it("kartu lain dan filter tetap tampil", () => {
+    pembayaranRusak = true;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    render(<DashboardView role="admin" />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /ringkasan pembayaran gagal ditampilkan/i,
+    );
+    expect(
+      screen.getByRole("region", { name: "Produk terlaris" }),
+    ).toBeInTheDocument();
   });
 });

@@ -18,6 +18,7 @@ import {
 } from "@/lib/product-group";
 import { bolehLihatPemilihOutlet } from "@/lib/auth/access";
 import type { Role } from "@/lib/auth/current-user";
+import { BatasGalat } from "@/components/layout/batas-galat";
 import { PageHeader } from "@/components/layout/page-header";
 
 export function DashboardView({ role }: { role: Role }) {
@@ -58,29 +59,45 @@ export function DashboardView({ role }: { role: Role }) {
       {/* Satu baris filter untuk seluruh halaman, di atas semua kartu. */}
       <FilterBar role={role} />
 
-      <SummaryCards filter={filter} />
+      {/* Satu kartu crash tidak boleh menjatuhkan filter dan kartu lain
+          (UI-01). */}
+      <BatasGalat nama="Ringkasan penjualan">
+        <SummaryCards filter={filter} />
+      </BatasGalat>
 
-      <DailyChart filter={filter} />
+      <BatasGalat nama="Omzet harian">
+        <DailyChart filter={filter} />
+      </BatasGalat>
 
       {/* Tanpa kartu outlet, Produk terlaris mengisi lebar penuh (UI-14). */}
       <div
         className={lintasOutlet ? "grid gap-4 xl:grid-cols-2" : "grid gap-4"}
       >
-        {lintasOutlet ? <OutletComparison filter={filter} /> : null}
-        <TopProducts
-          filter={filter}
-          group={groupTerlaris}
-          onGroupChange={(g) => tulis(PARAM_GROUP_TERLARIS, g ? [g] : [])}
-        />
+        {lintasOutlet ? (
+          <BatasGalat nama="Omzet per outlet">
+            <OutletComparison filter={filter} />
+          </BatasGalat>
+        ) : null}
+        <BatasGalat nama="Produk terlaris">
+          <TopProducts
+            filter={filter}
+            group={groupTerlaris}
+            onGroupChange={(g) => tulis(PARAM_GROUP_TERLARIS, g ? [g] : [])}
+          />
+        </BatasGalat>
       </div>
 
-      <PaymentSummary filter={filter} />
+      <BatasGalat nama="Ringkasan pembayaran">
+        <PaymentSummary filter={filter} />
+      </BatasGalat>
 
-      <GroupRecap
-        filter={filter}
-        terpilih={groupRekap}
-        onTerpilihChange={(groups) => tulis(PARAM_GROUP_REKAP, groups)}
-      />
+      <BatasGalat nama="Rekap per grup produk">
+        <GroupRecap
+          filter={filter}
+          terpilih={groupRekap}
+          onTerpilihChange={(groups) => tulis(PARAM_GROUP_REKAP, groups)}
+        />
+      </BatasGalat>
     </div>
   );
 }

@@ -43,6 +43,7 @@ import {
 import type { Role } from "@/lib/auth/current-user";
 import type { ClosingComparisonRow } from "@/types/domain";
 import { cn } from "@/lib/utils";
+import { BatasGalat } from "@/components/layout/batas-galat";
 import { CaraKerja, PageHeader } from "@/components/layout/page-header";
 import { Paginasi } from "@/components/layout/paginasi";
 import { usePaginasiKlien } from "@/hooks/use-paginasi-klien";
@@ -100,18 +101,24 @@ export function ClosingView({ role }: { role: Role }) {
           ) : null}
         </TabsList>
         <TabsContent value={TAB_PERBANDINGAN} className="pt-4">
-          <Perbandingan filter={filter} role={role} />
+          <BatasGalat nama="Perbandingan POS">
+            <Perbandingan filter={filter} role={role} />
+          </BatasGalat>
         </TabsContent>
         <TabsContent value={TAB_LAPORAN} className="pt-4">
           {/* Ganti filter = mulai dari halaman pertama lagi. */}
-          <DaftarLaporan
-            key={JSON.stringify(filterKeQuery(filter))}
-            filter={filter}
-          />
+          <BatasGalat nama="Daftar laporan">
+            <DaftarLaporan
+              key={JSON.stringify(filterKeQuery(filter))}
+              filter={filter}
+            />
+          </BatasGalat>
         </TabsContent>
         {bolehKirim ? (
           <TabsContent value={TAB_KIRIM} className="pt-4">
-            <ClosingExportPanel filter={filter} />
+            <BatasGalat nama="Kirim ke API">
+              <ClosingExportPanel filter={filter} />
+            </BatasGalat>
           </TabsContent>
         ) : null}
       </Tabs>
