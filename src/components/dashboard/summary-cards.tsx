@@ -4,7 +4,33 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { KartuSkeleton, KeadaanGagal } from "@/components/dashboard/states";
 import { useSummary } from "@/hooks/use-sales";
 import { formatAngka, formatRupiah } from "@/lib/format";
-import type { Filter } from "@/lib/filter";
+import {
+  panjangRentangHari,
+  rentangSebelumnya,
+  type Filter,
+} from "@/lib/filter";
+
+/**
+ * Perubahan terhadap periode sebelumnya (UI-18) dalam kata — "naik 12%" —
+ * dengan panah sebagai penanda visual saja. Tanpa pembanding yang berarti
+ * (periode lalu kosong atau belum termuat) tidak ditampilkan sama sekali:
+ * "naik ∞%" atau "naik 0%" dari nol hanya menyesatkan.
+ */
+function teksPerubahan(
+  sekarang: number | undefined,
+  sebelum: number | undefined,
+  hari: number,
+): { panah: string; teks: string } | null {
+  if (sekarang === undefined || sebelum === undefined || !(sebelum > 0)) {
+    return null;
+  }
+  const persen = Math.round(((sekarang - sebelum) / sebelum) * 100);
+  const pembanding = `vs ${hari} hari sebelumnya`;
+  if (persen === 0) return { panah: "=", teks: `sama ${pembanding}` };
+  return persen > 0
+    ? { panah: "▲", teks: `naik ${persen}% ${pembanding}` }
+    : { panah: "▼", teks: `turun ${Math.abs(persen)}% ${pembanding}` };
+}
 
 /**
  * Kartu ringkasan (TODO 4.2).
@@ -18,6 +44,11 @@ import type { Filter } from "@/lib/filter";
  */
 export function SummaryCards({ filter }: { filter: Filter }) {
   const query = useSummary(filter);
+  // Gagal atau lambat di sini tidak boleh menghalangi angka utama — kartu
+  // hanya kehilangan baris pembanding.
+  const sebelumnya = useSummary(rentangSebelumnya(filter));
+  const hari = panjangRentangHari(filter) + 1;
+  const p = sebelumnya.data;
 
   if (query.isPending) {
     return (
@@ -51,21 +82,35 @@ export function SummaryCards({ filter }: { filter: Filter }) {
       judul: "Omzet",
       nilai: adaTransaksi ? formatRupiah(d?.total_amount) : "—",
       catatan: "Total yang dibayar pelanggan",
+      perubahan: teksPerubahan(d?.total_amount, p?.total_amount, hari),
     },
     {
       judul: "Transaksi",
       nilai: formatAngka(d?.total_transactions),
       catatan: "Jumlah struk",
+      perubahan: teksPerubahan(
+        d?.total_transactions,
+        p?.total_transactions,
+        hari,
+      ),
     },
     {
       judul: "Diskon",
       nilai: adaTransaksi ? formatRupiah(d?.total_discount) : "—",
       catatan: "Total potongan",
+      // Diskon naik bisa baik atau buruk — tanpa pembanding supaya tidak
+      // dibaca sebagai penilaian.
+      perubahan: null,
     },
     {
       judul: "Rata-rata per struk",
       nilai: adaTransaksi ? formatRupiah(d?.average_per_transaction) : "—",
       catatan: "Omzet dibagi jumlah struk",
+      perubahan: teksPerubahan(
+        d?.average_per_transaction,
+        p?.average_per_transaction,
+        hari,
+      ),
     },
   ];
 
@@ -88,6 +133,14 @@ export function SummaryCards({ filter }: { filter: Filter }) {
             {/* Angka besar pakai figur proporsional — `tabular-nums` hanya
                 untuk kolom yang harus sejajar vertikal. */}
             <p className="text-2xl font-semibold tracking-tight">{k.nilai}</p>
+            {adaTransaksi && k.perubahan ? (
+              <p className="text-xs font-medium">
+                <span aria-hidden className="mr-1">
+                  {k.perubahan.panah}
+                </span>
+                {k.perubahan.teks}
+              </p>
+            ) : null}
             <p className="text-muted-foreground text-xs">
               {adaTransaksi
                 ? k.catatan

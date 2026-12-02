@@ -91,6 +91,31 @@ export function rentangDefault(hariIni: Date = new Date()): {
   };
 }
 
+/**
+ * Periode pembanding (UI-18): panjangnya sama, berakhir sehari sebelum
+ * rentang terpilih. Outlet dan brand ikut, supaya yang dibandingkan
+ * irisan data yang sama.
+ */
+export function rentangSebelumnya(filter: Filter): Filter {
+  const hari = panjangRentangHari(filter) + 1;
+  const mulai = tanggalKeDate(filter.start_date);
+  const akhirBaru = new Date(
+    mulai.getFullYear(),
+    mulai.getMonth(),
+    mulai.getDate() - 1,
+  );
+  const mulaiBaru = new Date(
+    mulai.getFullYear(),
+    mulai.getMonth(),
+    mulai.getDate() - hari,
+  );
+  return {
+    ...filter,
+    start_date: dateKeTanggal(mulaiBaru),
+    end_date: dateKeTanggal(akhirBaru),
+  };
+}
+
 /** Pilihan cepat rentang tanggal — "N hari terakhir", termasuk hari ini. */
 export const PRESET_HARI = [7, 30, 90] as const;
 
