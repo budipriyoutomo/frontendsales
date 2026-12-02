@@ -18,6 +18,7 @@ import {
   KeadaanGagal,
   KeadaanKosong,
 } from "@/components/dashboard/states";
+import { DateRangePicker } from "@/components/form/date-range-picker";
 import { ClosingMessageDetailDialog } from "@/components/admin/closing-message-detail-dialog";
 import { StatusPesanBadge } from "@/components/closing/closing-status-badge";
 import {
@@ -148,29 +149,18 @@ export function ClosingMessagesView() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="pesan-mulai">Diterima dari</Label>
-              <Input
-                id="pesan-mulai"
-                type="date"
-                className="w-44"
-                value={mulai}
-                max={sampai || undefined}
-                onChange={(e) => {
-                  setMulai(e.target.value);
-                  setOffset(0);
+              <Label htmlFor="pesan-tanggal">Diterima</Label>
+              <DateRangePicker
+                id="pesan-tanggal"
+                value={{
+                  start_date: mulai || undefined,
+                  end_date: sampai || undefined,
                 }}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="pesan-sampai">sampai</Label>
-              <Input
-                id="pesan-sampai"
-                type="date"
-                className="w-44"
-                value={sampai}
-                min={mulai || undefined}
-                onChange={(e) => {
-                  setSampai(e.target.value);
+                bolehKosong
+                placeholder="Semua tanggal"
+                onChange={(r) => {
+                  setMulai(r.start_date ?? "");
+                  setSampai(r.end_date ?? "");
                   setOffset(0);
                 }}
               />

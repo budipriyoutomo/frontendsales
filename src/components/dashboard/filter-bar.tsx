@@ -2,9 +2,8 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import { DateRangePicker } from "@/components/form/date-range-picker";
 import {
   Select,
   SelectContent,
@@ -19,8 +18,6 @@ import {
   MAKS_HARI_RENTANG,
   panjangRentangHari,
   PRESET_HARI,
-  presetAktif,
-  rentangPreset,
 } from "@/lib/filter";
 import type { Filter } from "@/lib/filter";
 import { bolehLihatPemilihOutlet } from "@/lib/auth/access";
@@ -91,40 +88,25 @@ export function FilterBar({
     });
   }
 
-  function pakaiPreset(hari: number) {
-    terapkan({ ...filter, ...rentangPreset(hari) });
-  }
-
-  const aktif = presetAktif(filter);
-
   const terlaluPanjang = panjangRentangHari(filter) > MAKS_HARI_RENTANG;
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor="start_date">Dari tanggal</Label>
-          <Input
-            id="start_date"
-            type="date"
-            className="w-40"
-            value={filter.start_date}
-            max={filter.end_date}
-            onChange={(e) =>
-              terapkan({ ...filter, start_date: e.target.value })
+          <Label htmlFor="rentang_tanggal">Tanggal</Label>
+          <DateRangePicker
+            id="rentang_tanggal"
+            value={filter}
+            preset={PRESET_HARI}
+            onChange={(r) =>
+              // Picker tanpa `bolehKosong` selalu mengirim kedua ujung.
+              terapkan({
+                ...filter,
+                start_date: r.start_date ?? filter.start_date,
+                end_date: r.end_date ?? filter.end_date,
+              })
             }
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="end_date">Sampai tanggal</Label>
-          <Input
-            id="end_date"
-            type="date"
-            className="w-40"
-            value={filter.end_date}
-            min={filter.start_date}
-            onChange={(e) => terapkan({ ...filter, end_date: e.target.value })}
           />
         </div>
 
@@ -187,21 +169,6 @@ export function FilterBar({
             </Select>
           </div>
         ) : null}
-
-        <div className="flex gap-1.5">
-          {PRESET_HARI.map((hari) => (
-            <Button
-              key={hari}
-              type="button"
-              variant={aktif === hari ? "secondary" : "outline"}
-              size="sm"
-              aria-pressed={aktif === hari}
-              onClick={() => pakaiPreset(hari)}
-            >
-              {hari} hari
-            </Button>
-          ))}
-        </div>
       </div>
       {terlaluPanjang ? (
         <p role="alert" className="text-sm text-destructive">
