@@ -1,18 +1,28 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/app/providers";
 import { Toaster } from "@/components/ui/sonner";
 import { SKRIP_AKSEN } from "@/lib/tampilan";
 
-const geistSans = Geist({
+/**
+ * Geist disimpan di repo (`app/fonts`, variable font subset latin, lisensi
+ * SIL OFL 1.1) — bukan `next/font/google`, yang mengunduh font saat build
+ * dan diam-diam jatuh ke serif bawaan kalau Google tidak terjangkau (UI-22).
+ * Berkasnya sama dengan yang dibawa paket `next` untuk dev overlay.
+ */
+const geistSans = localFont({
+  src: "./fonts/geist-latin.woff2",
+  weight: "100 900",
   variable: "--font-sans",
-  subsets: ["latin"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: "./fonts/geist-mono-latin.woff2",
+  weight: "100 900",
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
