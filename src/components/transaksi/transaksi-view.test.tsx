@@ -66,8 +66,18 @@ beforeEach(() => {
     http.get("/api/brands", () =>
       HttpResponse.json({ success: true, data: [] }),
     ),
+    ringkasan({ total_transactions: 0, total_amount: 0 }),
   );
 });
+
+function ringkasan(data: { total_transactions: number; total_amount: number }) {
+  return http.get("/api/sales/summary", () =>
+    HttpResponse.json({
+      success: true,
+      data: { ...data, total_discount: 0, average_per_transaction: 0 },
+    }),
+  );
+}
 
 describe("TransaksiView — tabel (5.1, 5.6)", () => {
   it("merender baris dari API", async () => {
@@ -344,5 +354,84 @@ describe("TransaksiView — nama outlet (UI-08)", () => {
 
     const sel = (await screen.findByText("Sentul")).closest("td")!;
     expect(within(sel).getByText("OUT1")).toBeInTheDocument();
+  });
+});
+
+describe("TransaksiView — ringkasan dan pencarian (UI-20)", () => {
+  it("baris ringkas: total struk, total dibayar, jumlah void", async () => {
+    server.use(
+      daftar([sale(1)], { limit: 50, offset: 0, total: 120, has_more: true }),
+      // Summary tidak menghitung void: 118 dari 120 struk.
+      ringkasan({ total_transactions: 118, total_amount: 5_000_000 }),
+    );
+
+    renderWithQuery(<TransaksiView role="admin" />);
+
+    expect(
+      await screen.findByText("120 struk · dibayar Rp 5.000.000 · 2 void"),
+    ).toBeVisible();
+  });
+
+  it("mengetik no. struk mengirim q dan menulisnya ke URL tanpa offset", async () => {
+    searchParams = new URLSearchParams(
+      "start_date=2026-09-01&end_date=2026-09-12&offset=50",
+    );
+    server.use(
+      daftar([sale(1)], { limit: 50, offset: 50, total: 120, has_more: true }),
+    );
+    renderWithQuery(<TransaksiView role="admin" />);
+    await screen.findByText("REF-1");
+
+    await userEvent
+      .setup()
+      .type(screen.getByLabelText(/cari no\. struk/i), "REF-1");
+
+    await waitFor(() => {
+      const url = replace.mock.calls.at(-1)?.[0] as string | undefined;
+      expect(url).toContain("q=REF-1");
+      expect(url).not.toContain("offset=");
+    });
+  });
+
+  it("q di URL ikut dikirim ke API dan ringkasan menyebut hasil cocok", async () => {
+    searchParams = new URLSearchParams(
+      "start_date=2026-09-01&end_date=2026-09-12&q=REF-1",
+    );
+    let url = "";
+    server.use(
+      daftar(
+        [sale(1)],
+        { limit: 50, offset: 0, total: 1, has_more: false },
+        (u) => {
+          url = u;
+        },
+      ),
+    );
+    renderWithQuery(<TransaksiView role="admin" />);
+
+    expect(
+      await screen.findByText(/1 struk cocok dengan “REF-1”/),
+    ).toBeVisible();
+    expect(new URL(url).searchParams.get("q")).toBe("REF-1");
+    expect(screen.getByLabelText(/cari no\. struk/i)).toHaveValue("REF-1");
+  });
+
+  it("pindah halaman mempertahankan pencarian", async () => {
+    searchParams = new URLSearchParams(
+      "start_date=2026-09-01&end_date=2026-09-12&q=REF",
+    );
+    server.use(
+      daftar([sale(1)], { limit: 50, offset: 0, total: 120, has_more: true }),
+    );
+    renderWithQuery(<TransaksiView role="admin" />);
+    await screen.findByText("REF-1");
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: /berikutnya/i }));
+
+    const terakhir = replace.mock.calls.at(-1)![0] as string;
+    expect(terakhir).toContain("q=REF");
+    expect(terakhir).toContain("offset=50");
   });
 });

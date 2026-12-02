@@ -13,9 +13,11 @@ export function useSalesList(
   filter: Filter,
   offset: number,
   limit = LIMIT_DEFAULT,
+  /** Cari no. struk (UI-20); kosong = semua. */
+  q = "",
 ) {
   return useQuery({
-    queryKey: ["sales", filterKeQuery(filter), offset, limit],
+    queryKey: ["sales", filterKeQuery(filter), offset, limit, q],
     // Halaman lama ditahan saat pindah halaman supaya tabel tidak berkedip
     // kosong lalu terisi lagi.
     placeholderData: keepPreviousData,
@@ -26,6 +28,7 @@ export function useSalesList(
           ...filterKeQuery(filter),
           limit: Math.min(limit, LIMIT_MAKS),
           offset,
+          ...(q ? { q } : {}),
         },
       }),
   });
