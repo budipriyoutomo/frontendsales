@@ -93,7 +93,9 @@ test.describe("Rekap per group di dashboard (10.9–10.12)", () => {
     ).toHaveAttribute("aria-pressed", "true");
 
     // Mengganti rentang tanggal tidak mengosongkan pilihan group.
-    await page.getByRole("button", { name: "7 hari" }).click();
+    // Preset ada di dalam pemilih rentang tanggal (UI-07).
+    await page.getByLabel("Tanggal", { exact: true }).click();
+    await page.getByRole("button", { name: "7 hari terakhir" }).click();
     await expect(page).toHaveURL(/start_date=\d{4}-\d{2}-\d{2}/);
     const params = new URL(page.url()).searchParams;
     expect(params.getAll("product_group")).toEqual(["COLORPLATE", "MINUMAN"]);
