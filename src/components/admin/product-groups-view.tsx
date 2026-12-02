@@ -53,6 +53,7 @@ export function ProductGroupsView() {
   const [nama, setNama] = useState("");
   const [galat, setGalat] = useState<string | null>(null);
   const [konfirmasi, setKonfirmasi] = useState<Konfirmasi | null>(null);
+  const [bukaForm, setBukaForm] = useState(false);
 
   const daftar = useQuery({
     queryKey: ["product-groups"],
@@ -73,6 +74,7 @@ export function ProductGroupsView() {
     onSuccess: (baru) => {
       setNama("");
       setGalat(null);
+      setBukaForm(false);
       void segarkan();
       toast.success(`Group ${baru?.product_group ?? ""} ditambahkan.`, {
         description: "Mulai ikut dipublish pada publish berikutnya.",
@@ -158,20 +160,30 @@ export function ProductGroupsView() {
             </p>
           </>
         }
+        actions={
+          <Button onClick={() => setBukaForm(true)}>Tambah group</Button>
+        }
       />
 
-      <Card>
-        <CardContent className="space-y-4">
-          <form
-            className="flex flex-wrap items-start gap-3"
-            onSubmit={kirim}
-            noValidate
-          >
+      <Dialog
+        open={bukaForm}
+        onOpenChange={(open) => {
+          if (!tambah.isPending) setBukaForm(open);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <form className="space-y-4" onSubmit={kirim} noValidate>
+            <DialogHeader>
+              <DialogTitle>Tambah group</DialogTitle>
+              <DialogDescription>
+                Penjualan group ini ikut dipublish mulai publish berikutnya.
+                Nama tidak bisa diganti setelah disimpan.
+              </DialogDescription>
+            </DialogHeader>
             <div className="space-y-1.5">
               <Label htmlFor="product_group">Nama group</Label>
               <Input
                 id="product_group"
-                className="w-72 max-w-full"
                 value={nama}
                 onChange={(e) => {
                   setNama(e.target.value);
@@ -213,15 +225,30 @@ export function ProductGroupsView() {
                 </p>
               ) : null}
             </div>
-            <Button type="submit" className="mt-6" disabled={tambah.isPending}>
-              {tambah.isPending ? "Menambah…" : "Tambah group"}
-            </Button>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={tambah.isPending}
+                onClick={() => setBukaForm(false)}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={tambah.isPending}>
+                {tambah.isPending ? "Menyimpan…" : "Simpan group"}
+              </Button>
+            </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
 
-          {saran.length > 0 ? (
+      {saran.length > 0 ? (
+        <Card>
+          <CardContent>
             <div className="space-y-1.5">
-              <p id="saran-group" className="text-muted-foreground text-xs">
-                Saran dari data penjualan — belum terdaftar:
+              <p id="saran-group" className="text-muted-foreground text-sm">
+                Saran dari data penjualan, belum terdaftar — klik untuk
+                menambahkan:
               </p>
               <div
                 role="group"
@@ -238,6 +265,7 @@ export function ProductGroupsView() {
                     onClick={() => {
                       setNama(g);
                       setGalat(null);
+                      setBukaForm(true);
                     }}
                   >
                     {g}
@@ -245,9 +273,9 @@ export function ProductGroupsView() {
                 ))}
               </div>
             </div>
-          ) : null}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardContent>
@@ -258,7 +286,7 @@ export function ProductGroupsView() {
           ) : semua.length === 0 ? (
             <KeadaanKosong
               judul="Belum ada group terdaftar"
-              keterangan="Tidak ada penjualan yang dipublish sampai group pertama ditambahkan di atas."
+              keterangan="Tidak ada penjualan yang dipublish sampai group pertama ditambahkan lewat tombol Tambah group."
             />
           ) : (
             <div>

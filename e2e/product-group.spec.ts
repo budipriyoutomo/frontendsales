@@ -15,12 +15,13 @@ test.describe("Kelola product group (10.19)", () => {
     const akhiran = Date.now().toString().slice(-5);
     const normal = `PROMO E2E ${akhiran}`;
 
+    await page.getByRole("button", { name: "Tambah group" }).click();
     await page.getByLabel(/nama group/i).fill(` promo e2e ${akhiran} `);
     // Bentuk yang akan tersimpan diperlihatkan sebelum dikirim.
     await expect(page.getByText(/akan tersimpan sebagai/i)).toContainText(
       normal,
     );
-    await page.getByRole("button", { name: /tambah group/i }).click();
+    await page.getByRole("button", { name: /simpan group/i }).click();
 
     const baris = page.getByRole("row").filter({ hasText: normal });
     await expect(baris.getByText("Aktif", { exact: true })).toBeVisible();
@@ -44,8 +45,9 @@ test.describe("Kelola product group (10.19)", () => {
     page,
   }) => {
     // COLORPLATE sudah ada dari awal; huruf kecil tetap dianggap sama.
+    await page.getByRole("button", { name: "Tambah group" }).click();
     await page.getByLabel(/nama group/i).fill("colorplate");
-    await page.getByRole("button", { name: /tambah group/i }).click();
+    await page.getByRole("button", { name: /simpan group/i }).click();
 
     await expect(page.getByText(/group ini sudah terdaftar/i)).toBeVisible();
     await expect(page.getByText(/aktifkan dari daftar/i)).toBeVisible();
