@@ -225,7 +225,7 @@ export function UsersView({ sayaId }: { sayaId: number }) {
                   value={form.role}
                   onValueChange={(v) => setForm({ ...form, role: v })}
                 >
-                  <SelectTrigger id="role">
+                  <SelectTrigger id="role" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

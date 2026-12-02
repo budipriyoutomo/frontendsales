@@ -478,7 +478,7 @@ export function ClosingMenuMappingDialog({
                   <p className="text-muted-foreground text-sm">
                     {tidakAdaDiPos
                       ? "Tidak ada — menu ini ditandai tidak ada di POS."
-                      : "Belum ada. Cari produk POS di bawah lalu tambahkan."}
+                      : "Belum ada. Cari produk POS di atas lalu tambahkan."}
                   </p>
                 ) : (
                   <ul className="divide-y rounded-md border">
