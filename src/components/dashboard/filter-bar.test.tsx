@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/msw/server";
 import { renderWithQuery } from "@/test/render";
 import { FilterBar } from "@/components/dashboard/filter-bar";
+import { filterKeSearchParams, rentangPreset } from "@/lib/filter";
 
 const replace = vi.fn();
 let searchParams = new URLSearchParams();
@@ -129,6 +130,33 @@ describe("FilterBar — rentang tanggal (4.1, 4.8, 4.10)", () => {
       (akhir.getTime() - mulai.getTime()) / (1000 * 60 * 60 * 24);
 
     expect(selisihHari).toBe(6); // 7 hari termasuk hari ini
+  });
+});
+
+describe("FilterBar — preset aktif (UI-06)", () => {
+  it("preset yang cocok dengan filter ditandai aria-pressed", () => {
+    searchParams = filterKeSearchParams(rentangPreset(7));
+    renderWithQuery(<FilterBar role="admin" />);
+
+    expect(screen.getByRole("button", { name: "7 hari" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "30 hari" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
+  it("rentang bebas → tidak ada preset aktif", () => {
+    renderWithQuery(<FilterBar role="admin" />);
+
+    for (const nama of ["7 hari", "30 hari", "90 hari"]) {
+      expect(screen.getByRole("button", { name: nama })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+    }
   });
 });
 

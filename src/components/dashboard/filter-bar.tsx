@@ -18,7 +18,9 @@ import {
   filterKeSearchParams,
   MAKS_HARI_RENTANG,
   panjangRentangHari,
-  rentangDefault,
+  PRESET_HARI,
+  presetAktif,
+  rentangPreset,
 } from "@/lib/filter";
 import type { Filter } from "@/lib/filter";
 import { bolehLihatPemilihOutlet } from "@/lib/auth/access";
@@ -27,12 +29,6 @@ import type { Role } from "@/lib/auth/current-user";
 /** Nilai sentinel — `Select` tidak menerima item bernilai string kosong. */
 const SEMUA_OUTLET = "__semua__";
 const SEMUA_BRAND = "__semua__";
-
-const PRESET: { label: string; hari: number }[] = [
-  { label: "7 hari", hari: 7 },
-  { label: "30 hari", hari: 30 },
-  { label: "90 hari", hari: 90 },
-];
 
 /**
  * Satu baris filter di atas seluruh dashboard (TODO 4.1).
@@ -96,19 +92,10 @@ export function FilterBar({
   }
 
   function pakaiPreset(hari: number) {
-    const hariIni = new Date();
-    const mulai = new Date(
-      hariIni.getFullYear(),
-      hariIni.getMonth(),
-      hariIni.getDate() - (hari - 1),
-    );
-    const { end_date } = rentangDefault(hariIni);
-    terapkan({
-      ...filter,
-      start_date: `${mulai.getFullYear()}-${String(mulai.getMonth() + 1).padStart(2, "0")}-${String(mulai.getDate()).padStart(2, "0")}`,
-      end_date,
-    });
+    terapkan({ ...filter, ...rentangPreset(hari) });
   }
+
+  const aktif = presetAktif(filter);
 
   const terlaluPanjang = panjangRentangHari(filter) > MAKS_HARI_RENTANG;
 
@@ -202,15 +189,16 @@ export function FilterBar({
         ) : null}
 
         <div className="flex gap-1.5">
-          {PRESET.map((p) => (
+          {PRESET_HARI.map((hari) => (
             <Button
-              key={p.hari}
+              key={hari}
               type="button"
-              variant="outline"
+              variant={aktif === hari ? "secondary" : "outline"}
               size="sm"
-              onClick={() => pakaiPreset(p.hari)}
+              aria-pressed={aktif === hari}
+              onClick={() => pakaiPreset(hari)}
             >
-              {p.label}
+              {hari} hari
             </Button>
           ))}
         </div>

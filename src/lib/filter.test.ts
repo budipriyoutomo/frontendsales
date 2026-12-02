@@ -5,7 +5,11 @@ import {
   bacaFilter,
   filterKeQuery,
   filterKeSearchParams,
+  presetAktif,
   rentangDefault,
+  rentangPreset,
+  tanggalKeDate,
+  dateKeTanggal,
 } from "@/lib/filter";
 
 const HARI_INI = new Date("2026-09-12T10:00:00");
@@ -198,5 +202,47 @@ describe("batas rentang laporan", () => {
     expect(
       panjangRentangHari({ start_date: "2024-02-28", end_date: "2024-03-01" }),
     ).toBe(2);
+  });
+});
+
+describe("preset rentang (UI-06)", () => {
+  it("rentangPreset menghitung N hari terakhir termasuk hari ini", () => {
+    expect(rentangPreset(7, HARI_INI)).toEqual({
+      start_date: "2026-09-06",
+      end_date: "2026-09-12",
+    });
+    expect(rentangPreset(30, HARI_INI)).toEqual(rentangDefault(HARI_INI));
+  });
+
+  it("presetAktif mengenali rentang yang cocok dengan preset", () => {
+    expect(presetAktif(rentangPreset(7, HARI_INI), HARI_INI)).toBe(7);
+    expect(presetAktif(rentangPreset(90, HARI_INI), HARI_INI)).toBe(90);
+  });
+
+  it("panjang sama tapi tidak berakhir hari ini → bukan preset", () => {
+    // 7 hari minggu lalu bukan "7 hari terakhir".
+    expect(
+      presetAktif(
+        { start_date: "2026-08-30", end_date: "2026-09-05" },
+        HARI_INI,
+      ),
+    ).toBeUndefined();
+  });
+
+  it("berakhir hari ini tapi panjangnya lain → bukan preset", () => {
+    expect(
+      presetAktif(
+        { start_date: "2026-09-01", end_date: "2026-09-12" },
+        HARI_INI,
+      ),
+    ).toBeUndefined();
+  });
+});
+
+describe("konversi tanggal lokal", () => {
+  it("yyyy-mm-dd ↔ Date lokal tanpa geser hari", () => {
+    const d = tanggalKeDate("2026-03-01");
+    expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2026, 2, 1]);
+    expect(dateKeTanggal(new Date(2026, 2, 1, 0, 30))).toBe("2026-03-01");
   });
 });
