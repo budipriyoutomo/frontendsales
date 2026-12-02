@@ -31,8 +31,36 @@ function daftar(rows: Record<string, unknown>[]) {
 }
 
 beforeEach(() => {
-  server.use(daftar([user(1, "admin"), user(2, "manager")]));
+  server.use(
+    daftar([user(1, "admin"), user(2, "manager")]),
+    http.get("/api/outlets", () =>
+      HttpResponse.json({
+        success: true,
+        data: [
+          { outlet_code: "OUT1", is_active: true, outlet_name: "Sentul" },
+          { outlet_code: "OUTLET_009", is_active: true, outlet_name: null },
+        ],
+      }),
+    ),
+  );
 });
+
+type Pengguna = ReturnType<typeof userEvent.setup>;
+
+/** Form tambah pengguna ada di dialog, dibuka dari tombol header (UI-17). */
+async function bukaForm(user_: Pengguna) {
+  await screen.findByText("u1@maharasa.id");
+  await user_.click(screen.getByRole("button", { name: "Tambah pengguna" }));
+  await screen.findByRole("dialog", { name: "Tambah pengguna" });
+}
+
+/** Outlet dipilih dari daftar, bukan diketik (UI-15). */
+async function pilihOutlet(user_: Pengguna, kode: string) {
+  await user_.click(screen.getByRole("combobox", { name: /^outlet/i }));
+  await user_.click(
+    await screen.findByRole("option", { name: new RegExp(kode) }),
+  );
+}
 
 describe("UsersView — daftar (6.7)", () => {
   it("menampilkan pengguna dari API", async () => {
@@ -151,6 +179,7 @@ describe("UsersView — buat pengguna (6.8, 6.16)", () => {
     renderWithQuery(<UsersView sayaId={1} />);
     const user_ = userEvent.setup();
 
+    await bukaForm(user_);
     await user_.type(screen.getByLabelText("Email"), "baru@maharasa.id");
     await user_.type(screen.getByLabelText(/kata sandi/i), "rahasia123");
     // Role default sudah "outlet"; kode outlet sengaja dibiarkan kosong.
@@ -177,9 +206,10 @@ describe("UsersView — buat pengguna (6.8, 6.16)", () => {
     renderWithQuery(<UsersView sayaId={1} />);
     const user_ = userEvent.setup();
 
+    await bukaForm(user_);
     await user_.type(screen.getByLabelText("Email"), "baru@maharasa.id");
     await user_.type(screen.getByLabelText(/kata sandi/i), "rahasia123");
-    await user_.type(screen.getByLabelText(/kode outlet/i), "OUTLET_009");
+    await pilihOutlet(user_, "OUTLET_009");
     await user_.click(screen.getByRole("button", { name: /buat pengguna/i }));
 
     await waitFor(() =>
@@ -204,9 +234,10 @@ describe("UsersView — buat pengguna (6.8, 6.16)", () => {
     renderWithQuery(<UsersView sayaId={1} />);
     const user_ = userEvent.setup();
 
+    await bukaForm(user_);
     await user_.type(screen.getByLabelText("Email"), "baru@maharasa.id");
     await user_.type(screen.getByLabelText(/kata sandi/i), "pendek");
-    await user_.type(screen.getByLabelText(/kode outlet/i), "OUT1");
+    await pilihOutlet(user_, "OUT1");
     await user_.click(screen.getByRole("button", { name: /buat pengguna/i }));
 
     expect(await screen.findByText(/minimal 8 karakter/i)).toBeInTheDocument();
@@ -234,9 +265,10 @@ describe("UsersView — buat pengguna (6.8, 6.16)", () => {
     renderWithQuery(<UsersView sayaId={1} />);
     const user_ = userEvent.setup();
 
+    await bukaForm(user_);
     await user_.type(screen.getByLabelText("Email"), "ada@maharasa.id");
     await user_.type(screen.getByLabelText(/kata sandi/i), "rahasia123");
-    await user_.type(screen.getByLabelText(/kode outlet/i), "OUT1");
+    await pilihOutlet(user_, "OUT1");
     await user_.click(screen.getByRole("button", { name: /buat pengguna/i }));
 
     expect(await screen.findByText(/email sudah dipakai/i)).toBeInTheDocument();
@@ -296,5 +328,66 @@ describe("UsersView — reset kata sandi (6.10)", () => {
       /minimal 8 karakter/i,
     );
     expect(dipanggil).toBe(0);
+  });
+});
+
+describe("UsersView — form di dialog dan pilihan outlet (UI-17, UI-15)", () => {
+  it("form tidak selalu terbuka; dibuka dari tombol di header", async () => {
+    renderWithQuery(<UsersView sayaId={1} />);
+
+    await screen.findByText("u1@maharasa.id");
+    expect(screen.queryByLabelText("Email")).toBeNull();
+
+    await bukaForm(userEvent.setup());
+    expect(screen.getByLabelText("Email")).toBeVisible();
+  });
+
+  it("outlet dipilih dari daftar dengan nama", async () => {
+    renderWithQuery(<UsersView sayaId={1} />);
+    const user_ = userEvent.setup();
+
+    await bukaForm(user_);
+    await user_.click(screen.getByRole("combobox", { name: /^outlet/i }));
+
+    expect(
+      await screen.findByRole("option", { name: "Sentul (OUT1)" }),
+    ).toBeVisible();
+    expect(screen.getByRole("option", { name: "OUTLET_009" })).toBeVisible();
+  });
+
+  it("role selain outlet tidak menampilkan pilihan outlet", async () => {
+    renderWithQuery(<UsersView sayaId={1} />);
+    const user_ = userEvent.setup();
+
+    await bukaForm(user_);
+    await user_.click(screen.getByRole("combobox", { name: /role/i }));
+    await user_.click(await screen.findByRole("option", { name: /manager/i }));
+
+    expect(screen.queryByRole("combobox", { name: /^outlet/i })).toBeNull();
+  });
+
+  it("berhasil → dialog tertutup", async () => {
+    server.use(
+      http.post("/api/users", () =>
+        HttpResponse.json(
+          { success: true, data: user(9, "outlet") },
+          { status: 201 },
+        ),
+      ),
+    );
+    renderWithQuery(<UsersView sayaId={1} />);
+    const user_ = userEvent.setup();
+
+    await bukaForm(user_);
+    await user_.type(screen.getByLabelText("Email"), "baru@maharasa.id");
+    await user_.type(screen.getByLabelText(/kata sandi/i), "rahasia123");
+    await pilihOutlet(user_, "OUT1");
+    await user_.click(screen.getByRole("button", { name: /buat pengguna/i }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Tambah pengguna" }),
+      ).toBeNull(),
+    );
   });
 });

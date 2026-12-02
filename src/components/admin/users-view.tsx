@@ -57,6 +57,8 @@ import {
 } from "@/lib/user-guard";
 import type { UserAdmin } from "@/types/domain";
 import { PageHeader } from "@/components/layout/page-header";
+import { teksOutlet } from "@/components/outlet/outlet-label";
+import { useOutlets } from "@/hooks/use-sales";
 import { Paginasi } from "@/components/layout/paginasi";
 import { usePaginasiKlien } from "@/hooks/use-paginasi-klien";
 
@@ -74,6 +76,8 @@ export function UsersView({ sayaId }: { sayaId: number }) {
   });
   const [resetUntuk, setResetUntuk] = useState<UserAdmin | null>(null);
   const [nonaktifkan, setNonaktifkan] = useState<UserAdmin | null>(null);
+  const [bukaForm, setBukaForm] = useState(false);
+  const outlets = useOutlets(true);
 
   const daftar = useQuery({
     queryKey: ["users"],
@@ -96,6 +100,7 @@ export function UsersView({ sayaId }: { sayaId: number }) {
         full_name: "",
       });
       setGalat({});
+      setBukaForm(false);
       void segarkan();
       toast.success("Pengguna dibuat.");
     },
@@ -170,12 +175,26 @@ export function UsersView({ sayaId }: { sayaId: number }) {
       <PageHeader
         title="Pengguna"
         description="Akun yang bisa masuk ke dashboard ini."
+        actions={
+          <Button onClick={() => setBukaForm(true)}>Tambah pengguna</Button>
+        }
       />
 
-      <Card>
-        <CardContent>
+      <Dialog
+        open={bukaForm}
+        onOpenChange={(open) => {
+          if (!buat.isPending) setBukaForm(open);
+        }}
+      >
+        <DialogContent className="sm:max-w-xl">
           <form onSubmit={kirimBuat} className="space-y-4" noValidate>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <DialogHeader>
+              <DialogTitle>Tambah pengguna</DialogTitle>
+              <DialogDescription>
+                Pengguna mengganti kata sandi ini saat pertama masuk.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 id="email"
                 label="Email"
@@ -219,26 +238,68 @@ export function UsersView({ sayaId }: { sayaId: number }) {
                 </Select>
               </div>
 
-              <Field
-                id="outlet_code"
-                label={
-                  form.role === "outlet"
-                    ? "Kode outlet (wajib)"
-                    : "Kode outlet (tidak dipakai)"
-                }
-                value={form.outlet_code}
-                onChange={(v) => setForm({ ...form, outlet_code: v })}
-                galat={galat.outlet_code}
-                disabled={form.role !== "outlet"}
-              />
+              {form.role === "outlet" ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="outlet_code">Outlet</Label>
+                  <Select
+                    value={form.outlet_code}
+                    onValueChange={(v) => setForm({ ...form, outlet_code: v })}
+                  >
+                    <SelectTrigger
+                      id="outlet_code"
+                      className="w-full"
+                      aria-invalid={galat.outlet_code ? true : undefined}
+                      aria-describedby={
+                        galat.outlet_code ? "outlet_code-galat" : undefined
+                      }
+                    >
+                      <SelectValue
+                        placeholder={
+                          outlets.isPending ? "Memuat outlet…" : "Pilih outlet"
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(outlets.data ?? []).map((o) => (
+                        <SelectItem key={o.outlet_code} value={o.outlet_code}>
+                          {teksOutlet(o.outlet_code, o.outlet_name)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {galat.outlet_code ? (
+                    <p
+                      id="outlet_code-galat"
+                      role="alert"
+                      className="text-destructive text-xs"
+                    >
+                      {galat.outlet_code}
+                    </p>
+                  ) : (
+                    <p className="text-muted-foreground text-xs">
+                      Hanya outlet yang sudah punya API key.
+                    </p>
+                  )}
+                </div>
+              ) : null}
             </div>
 
-            <Button type="submit" disabled={buat.isPending}>
-              {buat.isPending ? "Menyimpan…" : "Buat pengguna"}
-            </Button>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={buat.isPending}
+                onClick={() => setBukaForm(false)}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={buat.isPending}>
+                {buat.isPending ? "Menyimpan…" : "Buat pengguna"}
+              </Button>
+            </DialogFooter>
           </form>
-        </CardContent>
-      </Card>
+        </DialogContent>
+      </Dialog>
 
       <Card>
         <CardContent>
@@ -249,7 +310,7 @@ export function UsersView({ sayaId }: { sayaId: number }) {
           ) : semua.length === 0 ? (
             <KeadaanKosong
               judul="Belum ada pengguna"
-              keterangan="Buat pengguna pertama lewat form di atas."
+              keterangan="Buat pengguna pertama lewat tombol Tambah pengguna di atas."
             />
           ) : (
             <div>
