@@ -15,6 +15,7 @@ test.describe("API key (8.2)", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 
     const kode = `OUTLET_E2E_${Date.now().toString().slice(-5)}`;
+    await page.getByRole("button", { name: "Buat API key" }).click();
     await page.getByLabel(/kode outlet/i).fill(kode);
     await page.getByRole("button", { name: /buat key/i }).click();
 
@@ -45,12 +46,19 @@ test.describe("API key (8.2)", () => {
   test("outlet yang sudah punya key ditolak dan diarahkan ke Rotate (6.2)", async ({
     page,
   }) => {
-    // OUTLET_001 sudah punya key dari awal.
+    // OUTLET_001 sudah punya key dari awal. Tunggu daftar termuat — cek
+    // duplikat memakai daftar itu.
+    await expect(
+      page.getByRole("row").filter({ hasText: "OUTLET_001" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Buat API key" }).click();
     await page.getByLabel(/kode outlet/i).fill("OUTLET_001");
-    await page.getByRole("button", { name: /buat key/i }).click();
 
+    // Ditolak sebelum dikirim (UI-15): daftar key sudah dimuat.
     await expect(page.getByText(/sudah punya api key/i)).toBeVisible();
-    await expect(page.getByText(/gunakan tombol rotate/i)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /buat key/i }),
+    ).toBeDisabled();
   });
 
   test("rotate menuntut kode outlet diketik ulang (6.6, 6.14)", async ({
@@ -93,6 +101,7 @@ test.describe("API key (8.2)", () => {
     page,
   }) => {
     const kode = `OUTLET_CABUT_${Date.now().toString().slice(-5)}`;
+    await page.getByRole("button", { name: "Buat API key" }).click();
     await page.getByLabel(/kode outlet/i).fill(kode);
     await page.getByRole("button", { name: /buat key/i }).click();
     await page
