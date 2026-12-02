@@ -218,14 +218,15 @@ test.describe("Kirim rekap closing ke API (backend Fase 8)", () => {
       .filter({ hasText: "Piring Kosong" })
       .getByRole("button", { name: /atur mapping/i })
       .click();
-    const status = page
-      .getByRole("dialog")
-      .getByRole("region", { name: "Status di POS" });
-    const tandai = status.getByRole("button", {
+    const dialog = page.getByRole("dialog");
+    const status = dialog.getByRole("region", { name: "Status di POS" });
+    // Tombol tandai ada di footer dialog; region status baru muncul setelah
+    // ditandai (UI-12).
+    const tandai = dialog.getByRole("button", {
       name: "Tandai tidak ada di POS",
     });
     // Di run lokal kedua, tanda dari run pertama masih ada.
-    await expect(status.getByRole("button")).toBeVisible();
+    await expect(tandai.or(status)).toBeVisible();
     if (await tandai.isVisible()) await tandai.click();
     await expect(
       status.getByRole("button", { name: "Lepas tanda" }),
