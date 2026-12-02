@@ -47,11 +47,42 @@ export function formatRupiah(nilai: number | null | undefined): string {
   return rapikan(rupiah.format(nilai));
 }
 
-export function formatAngka(nilai: number | null | undefined): string {
+/**
+ * `desimal` memaksa jumlah digit di belakang koma — dipakai satu kolom
+ * tabel supaya "2,00" dan "2,50" sejajar (UI-23). Tanpa itu id-ID bawaan
+ * (maks 3 desimal, tanpa nol di belakang).
+ */
+export function formatAngka(
+  nilai: number | null | undefined,
+  desimal?: number,
+): string {
   if (nilai === null || nilai === undefined || !Number.isFinite(nilai)) {
     return "—";
   }
-  return rapikan(angka.format(nilai));
+  if (desimal === undefined) return rapikan(angka.format(nilai));
+  return rapikan(
+    new Intl.NumberFormat(LOCALE, {
+      minimumFractionDigits: desimal,
+      maximumFractionDigits: desimal,
+    }).format(nilai),
+  );
+}
+
+/** Desimal terbanyak di satu kolom angka, dibatasi `maks`. */
+export function desimalKolom(nilai: readonly number[], maks = 2): number {
+  let hasil = 0;
+  for (const n of nilai) {
+    if (!Number.isFinite(n)) continue;
+    for (let d = 0; d <= maks; d++) {
+      // Toleransi floating point: 1.25 * 100 bukan selalu 125 persis.
+      if (Math.abs(n * 10 ** d - Math.round(n * 10 ** d)) < 1e-9) {
+        hasil = Math.max(hasil, d);
+        break;
+      }
+      if (d === maks) hasil = maks;
+    }
+  }
+  return hasil;
 }
 
 function keTanggal(nilai: string | Date | null | undefined): Date | null {

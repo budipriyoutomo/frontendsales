@@ -71,12 +71,17 @@ export function PengaturanView() {
                     type="radio"
                     name="tema"
                     value={value}
-                    className="sr-only"
+                    className="peer sr-only"
                     checked={siap && (theme ?? "system") === value}
                     onChange={() => setTheme(value)}
                   />
                   <Ikon aria-hidden className="text-muted-foreground size-4" />
                   {label}
+                  <Check
+                    aria-hidden
+                    data-tanda-pilih
+                    className="text-primary ml-auto hidden size-4 peer-checked:block"
+                  />
                 </label>
               ))}
             </div>
@@ -113,6 +118,7 @@ export function PengaturanView() {
                   {a.label}
                   <Check
                     aria-hidden
+                    data-tanda-pilih
                     className="text-primary ml-auto hidden size-4 peer-checked:block"
                   />
                 </label>
@@ -127,7 +133,9 @@ export function PengaturanView() {
               <Button type="button" variant="outline">
                 Tombol biasa
               </Button>
-              <span className="text-primary text-sm font-medium">Tautan</span>
+              <span className="text-primary text-sm font-medium underline underline-offset-4">
+                Tautan
+              </span>
               <span
                 aria-hidden
                 className="h-2 w-24 rounded-full"

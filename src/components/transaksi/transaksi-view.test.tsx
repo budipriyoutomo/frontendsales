@@ -307,6 +307,15 @@ describe("TransaksiView — pembayaran di detail", () => {
     return screen.findByRole("dialog");
   }
 
+  it("deskripsi dialog memakai no. struk, bukan ID internal (UI-23)", async () => {
+    const dialog = await bukaDetail([]);
+
+    expect(
+      await within(dialog).findByText(/No\. struk REF-1/),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText(/^ID 1$/)).toBeNull();
+  });
+
   it("menampilkan jenis bayar, jumlah, kembalian, dan total", async () => {
     const dialog = await bukaDetail([
       bayar(1, "Cash", 100000, 20000),
