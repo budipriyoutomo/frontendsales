@@ -108,7 +108,8 @@ test.describe("Outlet (8.3)", () => {
     await expect(nav.getByRole("link")).toHaveText([
       "Dashboard",
       "Transaksi",
-      "Status Sync",
+      // Bisa membawa badge jumlah outlet bermasalah (UI-19).
+      /^Status Sync/,
       "Closing",
     ]);
     await expect(nav.getByRole("link", { name: "API Key" })).toBeHidden();
