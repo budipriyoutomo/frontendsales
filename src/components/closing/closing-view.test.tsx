@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/msw/server";
-import { renderWithQuery } from "@/test/render";
+import { renderDenganNamaOutlet, renderWithQuery } from "@/test/render";
 import { ClosingView } from "@/components/closing/closing-view";
 import { formatTanggalWaktu } from "@/lib/format";
 
@@ -691,5 +691,15 @@ describe("ClosingView — kirim ke API", () => {
 
     expect(await screen.findByText("Salmon Nigiri")).toBeInTheDocument();
     expect(screen.queryByRole("table", { name: /status kirim/i })).toBeNull();
+  });
+});
+
+describe("ClosingView — nama outlet (UI-08)", () => {
+  it("Perbandingan POS menampilkan nama outlet di atas kode", async () => {
+    renderDenganNamaOutlet(<ClosingView role="admin" />, { STTSM: "Sentul" });
+
+    const row = (await screen.findByText("Salmon Nigiri")).closest("tr")!;
+    const sel = (await within(row).findByText("Sentul")).closest("td")!;
+    expect(within(sel).getByText("STTSM")).toBeInTheDocument();
   });
 });

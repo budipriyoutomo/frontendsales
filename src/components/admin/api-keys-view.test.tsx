@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/msw/server";
-import { renderWithQuery } from "@/test/render";
+import { renderDenganNamaOutlet, renderWithQuery } from "@/test/render";
 import { ApiKeysView } from "@/components/admin/api-keys-view";
 
 const toastError = vi.fn();
@@ -213,5 +213,14 @@ describe("ApiKeysView — daftar (6.1)", () => {
     await screen.findByText("OUTLET_001");
 
     expect(screen.getByRole("button", { name: /revoke/i })).toBeDisabled();
+  });
+});
+
+describe("ApiKeysView — nama outlet (UI-08)", () => {
+  it("kolom outlet menampilkan nama dan kode", async () => {
+    renderDenganNamaOutlet(<ApiKeysView />, { OUTLET_001: "Sentul" });
+
+    const sel = (await screen.findByText("Sentul")).closest("td")!;
+    expect(within(sel).getByText("OUTLET_001")).toBeInTheDocument();
   });
 });

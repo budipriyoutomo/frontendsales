@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { server } from "@/test/msw/server";
-import { renderWithQuery } from "@/test/render";
+import { renderDenganNamaOutlet, renderWithQuery } from "@/test/render";
 import { SyncStatusView } from "@/components/sync/sync-status-view";
 
 function jamLalu(n: number): string {
@@ -163,5 +163,25 @@ describe("SyncStatusView — keadaan kosong", () => {
     renderWithQuery(<SyncStatusView />);
 
     expect(await screen.findByText("Belum ada outlet")).toBeInTheDocument();
+  });
+});
+
+describe("SyncStatusView — nama outlet (UI-08)", () => {
+  it("menampilkan nama outlet di atas kodenya", async () => {
+    server.use(
+      handler([
+        {
+          outlet_code: "OUT_AKTIF",
+          last_synced_at: jamLalu(1),
+          last_sale_date: "2026-09-12",
+          transactions_last_30_days: 20,
+        },
+      ]),
+    );
+
+    renderDenganNamaOutlet(<SyncStatusView />, { OUT_AKTIF: "Sentul" });
+
+    const sel = (await screen.findByText("Sentul")).closest("td")!;
+    expect(within(sel).getByText("OUT_AKTIF")).toBeInTheDocument();
   });
 });

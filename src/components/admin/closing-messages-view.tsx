@@ -1,5 +1,6 @@
 "use client";
 
+import { OutletLabel } from "@/components/outlet/outlet-label";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -209,8 +210,8 @@ export function ClosingMessagesView() {
                         <TableCell>
                           <StatusPesanBadge status={p.status} />
                         </TableCell>
-                        <TableCell className="font-mono text-xs">
-                          {p.outlet_code ?? "—"}
+                        <TableCell className="text-xs">
+                          <OutletLabel code={p.outlet_code} />
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
                           {formatTanggal(p.report_date)}

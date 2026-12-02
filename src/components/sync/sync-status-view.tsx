@@ -1,5 +1,6 @@
 "use client";
 
+import { OutletLabel } from "@/components/outlet/outlet-label";
 import { AlertTriangle, CheckCircle2, CircleDashed, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -97,7 +98,7 @@ export function SyncStatusView() {
                       return (
                         <TableRow key={row.outlet_code}>
                           <TableCell className="font-medium">
-                            {row.outlet_code ?? "—"}
+                            <OutletLabel code={row.outlet_code} />
                           </TableCell>
                           <TableCell>
                             {/* Ikon + teks, supaya status tidak bergantung

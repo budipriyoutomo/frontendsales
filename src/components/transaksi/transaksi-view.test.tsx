@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/msw/server";
-import { renderWithQuery } from "@/test/render";
+import { renderDenganNamaOutlet, renderWithQuery } from "@/test/render";
 import { TransaksiView } from "@/components/transaksi/transaksi-view";
 
 const replace = vi.fn();
@@ -331,5 +331,18 @@ describe("TransaksiView — pembayaran di detail", () => {
     expect(
       await within(dialog).findByText(/tanpa pembayaran/),
     ).toBeInTheDocument();
+  });
+});
+
+describe("TransaksiView — nama outlet (UI-08)", () => {
+  it("kolom outlet menampilkan nama dan kode", async () => {
+    server.use(
+      daftar([sale(1)], { limit: 50, offset: 0, total: 1, has_more: false }),
+    );
+
+    renderDenganNamaOutlet(<TransaksiView role="admin" />, { OUT1: "Sentul" });
+
+    const sel = (await screen.findByText("Sentul")).closest("td")!;
+    expect(within(sel).getByText("OUT1")).toBeInTheDocument();
   });
 });

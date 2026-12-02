@@ -1,6 +1,9 @@
 import type { ReactElement, ReactNode } from "react";
 import { render, type RenderOptions } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw";
+import { NamaOutletProvider } from "@/components/outlet/outlet-label";
+import { server } from "@/test/msw/server";
 
 /**
  * Render dengan QueryClientProvider sendiri per test.
@@ -27,4 +30,28 @@ export function renderWithQuery(
   }
 
   return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
+}
+
+/**
+ * Render seperti di dalam AppShell untuk admin/manager: nama outlet dicari
+ * lewat `/api/outlets` (UI-08). `nama` = kode → nama outlet.
+ */
+export function renderDenganNamaOutlet(
+  ui: ReactElement,
+  nama: Record<string, string>,
+) {
+  server.use(
+    http.get("/api/outlets", () =>
+      HttpResponse.json({
+        success: true,
+        data: Object.entries(nama).map(([outlet_code, outlet_name]) => ({
+          outlet_code,
+          outlet_name,
+          is_active: true,
+          brand_code: null,
+        })),
+      }),
+    ),
+  );
+  return renderWithQuery(<NamaOutletProvider aktif>{ui}</NamaOutletProvider>);
 }

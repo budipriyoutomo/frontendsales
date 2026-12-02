@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { server } from "@/test/msw/server";
-import { renderWithQuery } from "@/test/render";
+import { renderDenganNamaOutlet, renderWithQuery } from "@/test/render";
 import { ClosingMessagesView } from "@/components/admin/closing-messages-view";
 import { dateKeTanggal } from "@/lib/filter";
 
@@ -291,5 +291,14 @@ describe("ClosingMessagesView — detail", () => {
     expect(
       await within(dialog).findByText("bukan json", { selector: "pre" }),
     ).toBeVisible();
+  });
+});
+
+describe("ClosingMessagesView — nama outlet (UI-08)", () => {
+  it("kolom outlet menampilkan nama dan kode", async () => {
+    renderDenganNamaOutlet(<ClosingMessagesView />, { STTSM: "Sentul" });
+
+    const sel = (await screen.findAllByText("Sentul"))[0].closest("td")!;
+    expect(within(sel).getByText("STTSM")).toBeInTheDocument();
   });
 });

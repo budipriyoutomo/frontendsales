@@ -336,3 +336,32 @@ describe("FilterBar — batas rentang", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
+
+describe("FilterBar — nama outlet (UI-08)", () => {
+  it("pilihan outlet menampilkan nama dan kode", async () => {
+    server.use(
+      http.get("/api/outlets", () =>
+        HttpResponse.json({
+          success: true,
+          data: [
+            {
+              outlet_code: "OUT1",
+              is_active: true,
+              brand_code: "MHR",
+              outlet_name: "Sentul",
+            },
+          ],
+        }),
+      ),
+    );
+    renderWithQuery(<FilterBar role="admin" />);
+
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("combobox", { name: /outlet/i }));
+
+    expect(
+      await screen.findByRole("option", { name: "Sentul (OUT1)" }),
+    ).toBeVisible();
+  });
+});

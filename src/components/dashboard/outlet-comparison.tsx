@@ -10,14 +10,15 @@ import {
 } from "@/components/ui/chart";
 import { IsiKartu } from "@/components/dashboard/states";
 import { useSalesByOutlet } from "@/hooks/use-sales";
+import { useNamaOutlet } from "@/components/outlet/outlet-label";
 import { formatRupiah } from "@/lib/format";
 import type { Filter } from "@/lib/filter";
 import type { OutletSalesRow } from "@/types/domain";
 
 /**
- * Perbandingan omzet antar outlet (TODO 4.4) — admin & manager saja.
+ * Perbandingan omzet antar outlet (TODO 4.4) â€” admin & manager saja.
  *
- * Batang horizontal karena kode outlet dibaca kiri-ke-kanan dan jumlahnya
+ * Batang horizontal karena nama outlet dibaca kiri-ke-kanan dan jumlahnya
  * bisa banyak. Satu deret = satu warna; mewarnai tiap batang menurut
  * besarnya hanya mengulang panjang batang dengan cara lain.
  */
@@ -38,8 +39,25 @@ function labelNilai(nilai: number): string {
   return nilai.toLocaleString("id-ID");
 }
 
+/**
+ * Baris chart: label sumbu Y memakai nama outlet (UI-08), kode kalau outlet
+ * belum punya nama. Diurutkan omzet terbesar di atas.
+ */
+export function barisChartOutlet(
+  data: OutletSalesRow[],
+  cariNama: (code: string) => string | undefined,
+) {
+  return [...data]
+    .sort((a, b) => b.total_amount - a.total_amount)
+    .map((r) => ({
+      ...r,
+      label: (r.outlet_code && cariNama(r.outlet_code)) || r.outlet_code || "—",
+    }));
+}
+
 export function OutletComparison({ filter }: { filter: Filter }) {
   const query = useSalesByOutlet(filter, true);
+  const cariNama = useNamaOutlet();
 
   return (
     <Card>
@@ -57,9 +75,7 @@ export function OutletComparison({ filter }: { filter: Filter }) {
           }}
         >
           {(data) => {
-            const urut = [...data].sort(
-              (a, b) => b.total_amount - a.total_amount,
-            );
+            const urut = barisChartOutlet(data, cariNama);
 
             return (
               <ChartContainer
@@ -86,10 +102,10 @@ export function OutletComparison({ filter }: { filter: Filter }) {
                   />
                   <YAxis
                     type="category"
-                    dataKey="outlet_code"
+                    dataKey="label"
                     tickLine={false}
                     axisLine={false}
-                    width={88}
+                    width={128}
                     className="text-xs"
                   />
                   <ChartTooltip

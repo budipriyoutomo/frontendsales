@@ -1,5 +1,6 @@
 "use client";
 
+import { teksOutlet } from "@/components/outlet/outlet-label";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { Label } from "@/components/ui/label";
@@ -162,7 +163,7 @@ export function FilterBar({
                 <SelectItem value={SEMUA_OUTLET}>Semua outlet</SelectItem>
                 {pilihanOutlet.map((o) => (
                   <SelectItem key={o.outlet_code} value={o.outlet_code}>
-                    {o.outlet_code}
+                    {teksOutlet(o.outlet_code, o.outlet_name)}
                   </SelectItem>
                 ))}
               </SelectContent>

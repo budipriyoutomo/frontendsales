@@ -1,5 +1,6 @@
 "use client";
 
+import { OutletLabel } from "@/components/outlet/outlet-label";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -185,7 +186,7 @@ export function ApiKeysView() {
                     {paginasi.halaman.map((k) => (
                       <TableRow key={k.outlet_code}>
                         <TableCell className="font-medium">
-                          {k.outlet_code}
+                          <OutletLabel code={k.outlet_code} />
                         </TableCell>
                         <TableCell className="font-mono text-sm">
                           {k.key_prefix ?? "—"}

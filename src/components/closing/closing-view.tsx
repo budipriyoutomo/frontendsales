@@ -1,5 +1,6 @@
 "use client";
 
+import { OutletLabel } from "@/components/outlet/outlet-label";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -283,8 +284,8 @@ function Perbandingan({ filter, role }: { filter: Filter; role: Role }) {
                         <TableCell className="whitespace-nowrap">
                           {formatTanggal(b.production_date)}
                         </TableCell>
-                        <TableCell className="font-mono">
-                          {b.outlet_code}
+                        <TableCell>
+                          <OutletLabel code={b.outlet_code} />
                         </TableCell>
                         <TableCell>
                           {b.menu_id ? (

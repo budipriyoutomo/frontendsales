@@ -1,5 +1,6 @@
 "use client";
 
+import { OutletLabel } from "@/components/outlet/outlet-label";
 import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Download } from "lucide-react";
@@ -144,7 +145,9 @@ export function TransaksiView({ role }: { role: Role }) {
                           }
                         >
                           <TableCell>{formatTanggal(s.sale_date)}</TableCell>
-                          <TableCell>{s.outlet_code ?? "—"}</TableCell>
+                          <TableCell>
+                            <OutletLabel code={s.outlet_code} />
+                          </TableCell>
                           <TableCell className="flex items-center gap-2">
                             <span
                               className={void_ ? "line-through" : undefined}
