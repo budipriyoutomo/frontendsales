@@ -3787,6 +3787,8 @@ export interface operations {
                 offset?: number;
                 /** @description Kode brand; hanya outlet yang dipetakan ke brand ini */
                 brand?: string | null;
+                /** @description Cari no. struk (ReferenceNo), sebagian */
+                q?: string | null;
             };
             header?: never;
             path?: never;
