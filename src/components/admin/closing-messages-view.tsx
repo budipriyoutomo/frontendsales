@@ -1,7 +1,8 @@
 "use client";
 
 import { OutletLabel } from "@/components/outlet/outlet-label";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useCariTertunda } from "@/hooks/use-cari-tertunda";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -41,9 +42,6 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { Paginasi } from "@/components/layout/paginasi";
 
-/** Jeda sebelum pencarian dikirim — satu request per ketikan terlalu boros. */
-const JEDA_CARI_MS = 300;
-
 /**
  * Log pesan `closingreport.submitted` dari RabbitMQ (backend migrasi 013).
  *
@@ -53,20 +51,12 @@ const JEDA_CARI_MS = 300;
  */
 export function ClosingMessagesView() {
   const [status, setStatus] = useState<StatusPesan | undefined>();
-  const [cari, setCari] = useState("");
-  const [cariTerkirim, setCariTerkirim] = useState("");
   const [mulai, setMulai] = useState("");
   const [sampai, setSampai] = useState("");
   const [offset, setOffset] = useState(0);
+  // Kata cari baru → mulai lagi dari halaman pertama.
+  const { cari, setCari, cariTerkirim } = useCariTertunda(() => setOffset(0));
   const [dipilih, setDipilih] = useState<number | null>(null);
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setCariTerkirim(cari.trim());
-      setOffset(0);
-    }, JEDA_CARI_MS);
-    return () => clearTimeout(t);
-  }, [cari]);
 
   const filter: FilterPesan = {
     status,

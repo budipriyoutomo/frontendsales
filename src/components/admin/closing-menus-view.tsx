@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useCariTertunda } from "@/hooks/use-cari-tertunda";
 import { AlertTriangle, Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -38,9 +39,6 @@ import { formatTanggalWaktuUtc } from "@/lib/format";
 import type { ClosingMenu } from "@/types/domain";
 import { PageHeader } from "@/components/layout/page-header";
 
-/** Jeda sebelum pencarian dikirim — satu request per ketikan terlalu boros. */
-const JEDA_CARI_MS = 300;
-
 const PILIHAN_STATUS: { value: StatusMenu; label: string }[] = [
   { value: "unmapped", label: "Belum dipetakan" },
   { value: "mapped", label: "Sudah dipetakan" },
@@ -68,19 +66,10 @@ export function namaProduk(p: {
  */
 export function ClosingMenusView() {
   const [status, setStatus] = useState<StatusMenu>("unmapped");
-  const [cari, setCari] = useState("");
-  const [cariTerkirim, setCariTerkirim] = useState("");
   const [offset, setOffset] = useState(0);
+  // Kata cari baru → mulai lagi dari halaman pertama.
+  const { cari, setCari, cariTerkirim } = useCariTertunda(() => setOffset(0));
   const [dipilihId, setDipilihId] = useState<number | null>(null);
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setCariTerkirim(cari.trim());
-      // Filter baru → mulai lagi dari halaman pertama.
-      setOffset(0);
-    }, JEDA_CARI_MS);
-    return () => clearTimeout(t);
-  }, [cari]);
 
   const daftar = useClosingMenus(status, cariTerkirim, offset);
   const menus = daftar.data?.data ?? [];

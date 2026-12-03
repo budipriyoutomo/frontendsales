@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useCariTertunda } from "@/hooks/use-cari-tertunda";
 import {
   keepPreviousData,
   useMutation,
@@ -61,9 +62,6 @@ import type { Brand, Product } from "@/types/domain";
 
 /** Sama dengan default backend; maksimumnya 200. */
 const LIMIT_PRODUK = 50;
-
-/** Jeda sebelum pencarian dikirim — satu request per ketikan terlalu boros. */
-const JEDA_CARI_MS = 300;
 
 /** Wajib: ProductID, Product Code, nama, brand. Sisanya opsional. */
 type IsiForm = {
@@ -173,23 +171,14 @@ function PesanGalat({ id, pesan }: { id: string; pesan?: string | null }) {
 }
 
 export function ProductsView() {
-  const [cari, setCari] = useState("");
-  const [cariTerkirim, setCariTerkirim] = useState("");
   const [offset, setOffset] = useState(0);
+  // Kata cari baru → mulai lagi dari halaman pertama.
+  const { cari, setCari, cariTerkirim } = useCariTertunda(() => setOffset(0));
   const [sasaran, setSasaran] = useState<Sasaran>(null);
   const [mappingId, setMappingId] = useState<number | null>(null);
   const [imporBuka, setImporBuka] = useState(false);
   const [kodeSama, setKodeSama] = useState(false);
   const [mengekspor, setMengekspor] = useState(false);
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setCariTerkirim(cari.trim());
-      // Kata cari baru → mulai lagi dari halaman pertama.
-      setOffset(0);
-    }, JEDA_CARI_MS);
-    return () => clearTimeout(t);
-  }, [cari]);
 
   /** Filter yang sama dipakai daftar dan export. */
   const filter = {
