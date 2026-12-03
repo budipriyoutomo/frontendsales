@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/msw/server";
-import { renderWithQuery } from "@/test/render";
+import { renderDenganNamaOutlet, renderWithQuery } from "@/test/render";
 import { ApiKeysView } from "@/components/admin/api-keys-view";
 
 const toastError = vi.fn();
@@ -26,6 +26,13 @@ function key(outlet: string, extra: Record<string, unknown> = {}) {
     updated_at: null,
     ...extra,
   };
+}
+
+/** Form buat key ada di dialog, dibuka dari tombol header (UI-17). */
+async function bukaFormBuat(user: ReturnType<typeof userEvent.setup>) {
+  await screen.findByText("OUTLET_001");
+  await user.click(screen.getByRole("button", { name: "Buat API key" }));
+  await screen.findByRole("dialog", { name: "Buat API key" });
 }
 
 beforeEach(() => {
@@ -63,6 +70,7 @@ describe("ApiKeysView — key sekali-lihat (6.5, 6.12)", () => {
       configurable: true,
     });
 
+    await bukaFormBuat(user);
     await user.type(screen.getByLabelText(/kode outlet/i), "OUTLET_002");
     await user.click(screen.getByRole("button", { name: /buat key/i }));
 
@@ -92,6 +100,7 @@ describe("ApiKeysView — key sekali-lihat (6.5, 6.12)", () => {
     renderWithQuery(<ApiKeysView />);
     const user = userEvent.setup();
 
+    await bukaFormBuat(user);
     await user.type(screen.getByLabelText(/kode outlet/i), "OUTLET_002");
     await user.click(screen.getByRole("button", { name: /buat key/i }));
 
@@ -120,14 +129,17 @@ describe("ApiKeysView — duplikat 409 (6.2, 6.13)", () => {
     renderWithQuery(<ApiKeysView />);
     const user = userEvent.setup();
 
-    await user.type(screen.getByLabelText(/kode outlet/i), "OUTLET_001");
+    // Kode yang belum ada di daftar — 409 tetap mungkin kalau key dibuat
+    // di tempat lain sejak daftar dimuat.
+    await bukaFormBuat(user);
+    await user.type(screen.getByLabelText(/kode outlet/i), "OUTLET_009");
     await user.click(screen.getByRole("button", { name: /buat key/i }));
 
     await waitFor(() => expect(toastError).toHaveBeenCalled());
     const [judul, opsi] = toastError.mock.calls.at(-1)!;
     expect(String(judul)).toMatch(/sudah punya api key/i);
     expect(String((opsi as { description: string }).description)).toMatch(
-      /rotate/i,
+      /ganti key/i,
     );
   });
 });
@@ -138,11 +150,11 @@ describe("ApiKeysView — konfirmasi ketik nama outlet (6.6, 6.14)", () => {
     const user = userEvent.setup();
 
     await screen.findByText("OUTLET_001");
-    await user.click(screen.getByRole("button", { name: /rotate/i }));
+    await user.click(screen.getByRole("button", { name: "Ganti key" }));
 
     const dialog = await screen.findByRole("dialog");
     const tombol = within(dialog).getByRole("button", {
-      name: /rotate key/i,
+      name: /ganti key/i,
     });
 
     expect(tombol).toBeDisabled();
@@ -171,7 +183,7 @@ describe("ApiKeysView — konfirmasi ketik nama outlet (6.6, 6.14)", () => {
     const user = userEvent.setup();
 
     await screen.findByText("OUTLET_001");
-    await user.click(screen.getByRole("button", { name: /rotate/i }));
+    await user.click(screen.getByRole("button", { name: "Ganti key" }));
     await screen.findByRole("dialog");
 
     expect(dipanggil).toBe(0);
@@ -182,7 +194,7 @@ describe("ApiKeysView — konfirmasi ketik nama outlet (6.6, 6.14)", () => {
     const user = userEvent.setup();
 
     await screen.findByText("OUTLET_001");
-    await user.click(screen.getByRole("button", { name: /revoke/i }));
+    await user.click(screen.getByRole("button", { name: "Cabut key" }));
 
     const dialog = await screen.findByRole("dialog");
     expect(
@@ -212,6 +224,93 @@ describe("ApiKeysView — daftar (6.1)", () => {
     renderWithQuery(<ApiKeysView />);
     await screen.findByText("OUTLET_001");
 
-    expect(screen.getByRole("button", { name: /revoke/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cabut key" })).toBeDisabled();
+  });
+});
+
+describe("ApiKeysView — nama outlet (UI-08)", () => {
+  it("kolom outlet menampilkan nama dan kode", async () => {
+    renderDenganNamaOutlet(<ApiKeysView />, { OUTLET_001: "Sentul" });
+
+    const sel = (await screen.findByText("Sentul")).closest("td")!;
+    expect(within(sel).getByText("OUTLET_001")).toBeInTheDocument();
+  });
+});
+
+describe("ApiKeysView — aksi destruktif dibedakan (UI-13)", () => {
+  it("Cabut key bergaya destruktif, Ganti key tidak", async () => {
+    renderWithQuery(<ApiKeysView />);
+
+    const baris = (await screen.findByText("OUTLET_001")).closest("tr")!;
+    expect(
+      within(baris).getByRole("button", { name: "Cabut key" }).className,
+    ).toMatch(/text-destructive/);
+    expect(
+      within(baris).getByRole("button", { name: "Ganti key" }).className,
+    ).not.toMatch(/text-destructive/);
+  });
+});
+
+describe("ApiKeysView — form buat di dialog (UI-17, UI-15)", () => {
+  it("form tidak selalu terbuka; dibuka dari tombol di header", async () => {
+    renderWithQuery(<ApiKeysView />);
+
+    await screen.findByText("OUTLET_001");
+    expect(screen.queryByLabelText(/kode outlet/i)).toBeNull();
+
+    await bukaFormBuat(userEvent.setup());
+    expect(screen.getByLabelText(/kode outlet/i)).toBeVisible();
+  });
+
+  it("kode yang sudah punya key ditandai sebelum dikirim", async () => {
+    let dipanggil = 0;
+    server.use(
+      http.post("/api/api-keys", () => {
+        dipanggil += 1;
+        return HttpResponse.json({}, { status: 409 });
+      }),
+    );
+    renderWithQuery(<ApiKeysView />);
+    const user = userEvent.setup();
+
+    await bukaFormBuat(user);
+    await user.type(screen.getByLabelText(/kode outlet/i), "OUTLET_001");
+
+    expect(screen.getByText(/sudah punya API key/i)).toBeVisible();
+    expect(screen.getByRole("button", { name: /buat key/i })).toBeDisabled();
+    expect(dipanggil).toBe(0);
+  });
+
+  it("beda huruf besar/kecil saja → diperingatkan, tetap boleh", async () => {
+    // Backend membedakan huruf besar/kecil, jadi ini outlet lain — tapi
+    // hampir pasti salah ketik.
+    renderWithQuery(<ApiKeysView />);
+    const user = userEvent.setup();
+
+    await bukaFormBuat(user);
+    await user.type(screen.getByLabelText(/kode outlet/i), "outlet_001");
+
+    expect(screen.getByText(/mirip OUTLET_001/i)).toBeVisible();
+    expect(screen.getByRole("button", { name: /buat key/i })).toBeEnabled();
+  });
+
+  it("berhasil → dialog form tertutup, key baru tampil", async () => {
+    server.use(
+      http.post("/api/api-keys", () =>
+        HttpResponse.json(
+          { success: true, data: key("OUTLET_002"), api_key: "mhr_x" },
+          { status: 201 },
+        ),
+      ),
+    );
+    renderWithQuery(<ApiKeysView />);
+    const user = userEvent.setup();
+
+    await bukaFormBuat(user);
+    await user.type(screen.getByLabelText(/kode outlet/i), "OUTLET_002");
+    await user.click(screen.getByRole("button", { name: /buat key/i }));
+
+    await screen.findByText("mhr_x");
+    expect(screen.queryByRole("dialog", { name: "Buat API key" })).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { OutletLabel } from "@/components/outlet/outlet-label";
 import { AlertTriangle, CheckCircle2, CircleDashed, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -25,6 +26,8 @@ import {
 import {
   labelKesegaran,
   nilaiKesegaran,
+  ringkasKesegaran,
+  teksRingkasan,
   urutkanMendesak,
   varianBadge,
   type Kesegaran,
@@ -73,9 +76,12 @@ export function SyncStatusView() {
               keterangan="Belum ada outlet yang terdaftar mengirim data."
             />
           ) : (
-            <div>
+            <div className="space-y-3">
+              <p className="text-sm font-medium" aria-live="polite">
+                {teksRingkasan(ringkasKesegaran(query.data ?? [], sekarang))}
+              </p>
               <div className="overflow-x-auto">
-                <Table>
+                <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Outlet</TableHead>
@@ -97,7 +103,7 @@ export function SyncStatusView() {
                       return (
                         <TableRow key={row.outlet_code}>
                           <TableCell className="font-medium">
-                            {row.outlet_code ?? "—"}
+                            <OutletLabel code={row.outlet_code} />
                           </TableCell>
                           <TableCell>
                             {/* Ikon + teks, supaya status tidak bergantung

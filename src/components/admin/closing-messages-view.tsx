@@ -1,5 +1,6 @@
 "use client";
 
+import { OutletLabel } from "@/components/outlet/outlet-label";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,6 +19,7 @@ import {
   KeadaanGagal,
   KeadaanKosong,
 } from "@/components/dashboard/states";
+import { DateRangePicker } from "@/components/form/date-range-picker";
 import { ClosingMessageDetailDialog } from "@/components/admin/closing-message-detail-dialog";
 import { StatusPesanBadge } from "@/components/closing/closing-status-badge";
 import {
@@ -28,6 +30,7 @@ import {
 import {
   STATUS_PESAN,
   URUTAN_STATUS_PESAN,
+  teksPeringatan,
   type StatusPesan,
 } from "@/lib/closing";
 import {
@@ -101,10 +104,14 @@ export function ClosingMessagesView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Pesan RabbitMQ"
+        title="Pesan Closing Masuk"
         description="Semua pesan closing report yang diterima consumer, termasuk duplikat dan yang ditolak. Buka detail pesan untuk melihat alasan dan JSON aslinya."
         details={
           <>
+            <p>
+              Pesan dibaca consumer dari antrean RabbitMQ (event{" "}
+              <code>closingreport.submitted</code>) yang dikirim Colorplate.
+            </p>
             <p>
               Kiriman ulang dicatat sebagai duplikat. Pesan yang ditolak tidak
               tersimpan sebagai laporan dan masuk antrean DLQ.
@@ -148,29 +155,18 @@ export function ClosingMessagesView() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="pesan-mulai">Diterima dari</Label>
-              <Input
-                id="pesan-mulai"
-                type="date"
-                className="w-44"
-                value={mulai}
-                max={sampai || undefined}
-                onChange={(e) => {
-                  setMulai(e.target.value);
-                  setOffset(0);
+              <Label htmlFor="pesan-tanggal">Diterima</Label>
+              <DateRangePicker
+                id="pesan-tanggal"
+                value={{
+                  start_date: mulai || undefined,
+                  end_date: sampai || undefined,
                 }}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="pesan-sampai">sampai</Label>
-              <Input
-                id="pesan-sampai"
-                type="date"
-                className="w-44"
-                value={sampai}
-                min={mulai || undefined}
-                onChange={(e) => {
-                  setSampai(e.target.value);
+                bolehKosong
+                placeholder="Semua tanggal"
+                onChange={(r) => {
+                  setMulai(r.start_date ?? "");
+                  setSampai(r.end_date ?? "");
                   setOffset(0);
                 }}
               />
@@ -197,7 +193,7 @@ export function ClosingMessagesView() {
               }
             >
               <div className="overflow-x-auto">
-                <Table>
+                <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Diterima</TableHead>
@@ -219,8 +215,8 @@ export function ClosingMessagesView() {
                         <TableCell>
                           <StatusPesanBadge status={p.status} />
                         </TableCell>
-                        <TableCell className="font-mono text-xs">
-                          {p.outlet_code ?? "—"}
+                        <TableCell className="text-xs">
+                          <OutletLabel code={p.outlet_code} />
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
                           {formatTanggal(p.report_date)}
@@ -240,7 +236,7 @@ export function ClosingMessagesView() {
                               key={w}
                               className="text-amber-800 dark:text-amber-400"
                             >
-                              {w}
+                              {teksPeringatan(w)}
                             </div>
                           ))}
                         </TableCell>

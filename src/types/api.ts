@@ -2458,6 +2458,8 @@ export interface components {
             brand_code?: string | null;
             /** Brand Name */
             brand_name?: string | null;
+            /** Outlet Name */
+            outlet_name?: string | null;
         };
         /** OutletSalesListResponse */
         OutletSalesListResponse: {

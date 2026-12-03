@@ -324,7 +324,7 @@ export function ProductsView() {
                     : "overflow-x-auto"
                 }
               >
-                <Table>
+                <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
                       <TableHead>ProductID</TableHead>
@@ -550,7 +550,7 @@ function ProductFormDialog({
         if (!open && !simpan.isPending) onClose();
       }}
     >
-      <DialogContent className="max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <form onSubmit={kirim} noValidate className="space-y-4">
           <DialogHeader>
             <DialogTitle>

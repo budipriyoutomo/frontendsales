@@ -1,10 +1,10 @@
 "use client";
 
+import { teksOutlet } from "@/components/outlet/outlet-label";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import { DateRangePicker } from "@/components/form/date-range-picker";
 import {
   Select,
   SelectContent,
@@ -18,7 +18,7 @@ import {
   filterKeSearchParams,
   MAKS_HARI_RENTANG,
   panjangRentangHari,
-  rentangDefault,
+  PRESET_HARI,
 } from "@/lib/filter";
 import type { Filter } from "@/lib/filter";
 import { bolehLihatPemilihOutlet } from "@/lib/auth/access";
@@ -27,12 +27,6 @@ import type { Role } from "@/lib/auth/current-user";
 /** Nilai sentinel — `Select` tidak menerima item bernilai string kosong. */
 const SEMUA_OUTLET = "__semua__";
 const SEMUA_BRAND = "__semua__";
-
-const PRESET: { label: string; hari: number }[] = [
-  { label: "7 hari", hari: 7 },
-  { label: "30 hari", hari: 30 },
-  { label: "90 hari", hari: 90 },
-];
 
 /**
  * Satu baris filter di atas seluruh dashboard (TODO 4.1).
@@ -95,49 +89,25 @@ export function FilterBar({
     });
   }
 
-  function pakaiPreset(hari: number) {
-    const hariIni = new Date();
-    const mulai = new Date(
-      hariIni.getFullYear(),
-      hariIni.getMonth(),
-      hariIni.getDate() - (hari - 1),
-    );
-    const { end_date } = rentangDefault(hariIni);
-    terapkan({
-      ...filter,
-      start_date: `${mulai.getFullYear()}-${String(mulai.getMonth() + 1).padStart(2, "0")}-${String(mulai.getDate()).padStart(2, "0")}`,
-      end_date,
-    });
-  }
-
   const terlaluPanjang = panjangRentangHari(filter) > MAKS_HARI_RENTANG;
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor="start_date">Dari tanggal</Label>
-          <Input
-            id="start_date"
-            type="date"
-            className="w-40"
-            value={filter.start_date}
-            max={filter.end_date}
-            onChange={(e) =>
-              terapkan({ ...filter, start_date: e.target.value })
+          <Label htmlFor="rentang_tanggal">Tanggal</Label>
+          <DateRangePicker
+            id="rentang_tanggal"
+            value={filter}
+            preset={PRESET_HARI}
+            onChange={(r) =>
+              // Picker tanpa `bolehKosong` selalu mengirim kedua ujung.
+              terapkan({
+                ...filter,
+                start_date: r.start_date ?? filter.start_date,
+                end_date: r.end_date ?? filter.end_date,
+              })
             }
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="end_date">Sampai tanggal</Label>
-          <Input
-            id="end_date"
-            type="date"
-            className="w-40"
-            value={filter.end_date}
-            min={filter.start_date}
-            onChange={(e) => terapkan({ ...filter, end_date: e.target.value })}
           />
         </div>
 
@@ -193,27 +163,13 @@ export function FilterBar({
                 <SelectItem value={SEMUA_OUTLET}>Semua outlet</SelectItem>
                 {pilihanOutlet.map((o) => (
                   <SelectItem key={o.outlet_code} value={o.outlet_code}>
-                    {o.outlet_code}
+                    {teksOutlet(o.outlet_code, o.outlet_name)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
         ) : null}
-
-        <div className="flex gap-1.5">
-          {PRESET.map((p) => (
-            <Button
-              key={p.hari}
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => pakaiPreset(p.hari)}
-            >
-              {p.label}
-            </Button>
-          ))}
-        </div>
       </div>
       {terlaluPanjang ? (
         <p role="alert" className="text-sm text-destructive">

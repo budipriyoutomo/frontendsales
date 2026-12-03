@@ -359,6 +359,13 @@ describe("Fokus keyboard (8.7)", () => {
     await user.tab();
     expect(sandi).toHaveFocus();
 
+    // Tombol tampilkan kata sandi (UI-23) tetap terjangkau keyboard,
+    // tepat setelah field-nya.
+    await user.tab();
+    expect(
+      screen.getByRole("button", { name: /tampilkan kata sandi/i }),
+    ).toHaveFocus();
+
     await user.tab();
     expect(tombol).toHaveFocus();
   });

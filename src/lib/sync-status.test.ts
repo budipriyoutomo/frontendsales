@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   AMBANG_BASI_JAM,
   AMBANG_WASPADA_JAM,
+  jumlahBermasalah,
   labelKesegaran,
   nilaiKesegaran,
+  ringkasKesegaran,
+  teksRingkasan,
 } from "@/lib/sync-status";
 
 const SEKARANG = new Date("2026-09-12T12:00:00");
@@ -84,5 +87,41 @@ describe("labelKesegaran", () => {
     expect(labelKesegaran("waspada")).toMatch(/perlu dicek|waspada/i);
     expect(labelKesegaran("basi")).toMatch(/tidak mengirim|basi/i);
     expect(labelKesegaran("belum-pernah")).toMatch(/belum pernah/i);
+  });
+});
+
+describe("ringkasan status sync (UI-19)", () => {
+  // Waktu UTC tanpa zona, seperti dari backend.
+  const jamLalu = (n: number) =>
+    new Date(SEKARANG.getTime() - n * 3_600_000).toISOString().slice(0, 19);
+
+  const rows = [
+    baris(jamLalu(1)),
+    baris(jamLalu(48)),
+    baris(jamLalu(50)),
+    baris(null),
+    baris(jamLalu(10)),
+  ];
+
+  it("menghitung outlet per keadaan", () => {
+    expect(ringkasKesegaran(rows, SEKARANG)).toEqual({
+      segar: 1,
+      waspada: 1,
+      basi: 2,
+      "belum-pernah": 1,
+    });
+  });
+
+  it("teks ringkas: paling mendesak dulu, keadaan nol dilewati", () => {
+    expect(teksRingkasan(ringkasKesegaran(rows, SEKARANG))).toBe(
+      "2 tidak mengirim data · 1 belum pernah sync · 1 perlu dicek · 1 normal",
+    );
+    expect(
+      teksRingkasan({ segar: 3, waspada: 0, basi: 0, "belum-pernah": 0 }),
+    ).toBe("3 normal");
+  });
+
+  it("bermasalah = tidak mengirim data + belum pernah sync", () => {
+    expect(jumlahBermasalah(ringkasKesegaran(rows, SEKARANG))).toBe(3);
   });
 });

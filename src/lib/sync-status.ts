@@ -88,3 +88,40 @@ export function urutkanMendesak(
     return (a.outlet_code ?? "").localeCompare(b.outlet_code ?? "");
   });
 }
+
+const URUTAN_MENDESAK: readonly Kesegaran[] = [
+  "basi",
+  "belum-pernah",
+  "waspada",
+  "segar",
+];
+
+/** Jumlah outlet per keadaan (UI-19). */
+export function ringkasKesegaran(
+  rows: Pick<SyncStatusRow, "last_synced_at">[],
+  sekarang: Date = new Date(),
+): Record<Kesegaran, number> {
+  const hasil: Record<Kesegaran, number> = {
+    segar: 0,
+    waspada: 0,
+    basi: 0,
+    "belum-pernah": 0,
+  };
+  for (const r of rows) hasil[nilaiKesegaran(r, sekarang)] += 1;
+  return hasil;
+}
+
+/** "1 tidak mengirim data · 1 belum pernah sync · 1 normal". */
+export function teksRingkasan(r: Record<Kesegaran, number>): string {
+  return URUTAN_MENDESAK.filter((k) => r[k] > 0)
+    .map((k) => `${r[k]} ${labelKesegaran(k).toLowerCase()}`)
+    .join(" · ");
+}
+
+/**
+ * Outlet yang butuh tindakan: tidak mengirim data atau belum pernah sync.
+ * "Perlu dicek" belum dihitung — badge yang selalu menyala diabaikan orang.
+ */
+export function jumlahBermasalah(r: Record<Kesegaran, number>): number {
+  return r.basi + r["belum-pernah"];
+}

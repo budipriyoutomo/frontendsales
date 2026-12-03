@@ -172,7 +172,7 @@ export function ProductImportDialog({
         if (!o && !impor.isPending) onClose();
       }}
     >
-      <DialogContent className="max-w-5xl">
+      <DialogContent className="sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>Ambil dari transaksi</DialogTitle>
           <DialogDescription>

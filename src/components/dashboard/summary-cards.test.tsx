@@ -49,7 +49,10 @@ describe("SummaryCards — angka dari API terformat id-ID (4.9)", () => {
           average_per_transaction: 4950,
         },
         (u) => {
-          url = u;
+          // Periode pembanding (UI-18) ikut meminta summary; yang dicek di
+          // sini request untuk rentang terpilih.
+          if (new URL(u).searchParams.get("start_date") === "2026-03-01")
+            url = u;
         },
       ),
     );
@@ -105,9 +108,12 @@ describe("SummaryCards — error API (4.12)", () => {
   it("menampilkan pesan dan tombol coba lagi yang benar-benar memuat ulang", async () => {
     let panggilan = 0;
     server.use(
-      http.get("/api/sales/summary", () => {
-        panggilan += 1;
-        if (panggilan === 1) {
+      http.get("/api/sales/summary", ({ request }) => {
+        const rentangIni =
+          new URL(request.url).searchParams.get("start_date") ===
+          FILTER.start_date;
+        if (rentangIni) panggilan += 1;
+        if (rentangIni && panggilan === 1) {
           return HttpResponse.json(
             { detail: "Terjadi kesalahan di server." },
             { status: 500 },
@@ -152,5 +158,76 @@ describe("SummaryCards — error API (4.12)", () => {
     expect(
       screen.queryByRole("button", { name: /coba lagi/i }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("SummaryCards — pembanding periode sebelumnya (UI-18)", () => {
+  function perRentang(
+    ini: Record<string, number>,
+    sebelum: Record<string, number>,
+  ) {
+    return http.get("/api/sales/summary", ({ request }) => {
+      const mulai = new URL(request.url).searchParams.get("start_date");
+      return HttpResponse.json({
+        success: true,
+        data: mulai === FILTER.start_date ? ini : sebelum,
+      });
+    });
+  }
+
+  it("menampilkan naik/turun terhadap periode sepanjang sama sebelumnya", async () => {
+    server.use(
+      perRentang(
+        {
+          total_transactions: 30,
+          total_amount: 1_500_000,
+          total_discount: 0,
+          average_per_transaction: 50_000,
+        },
+        {
+          total_transactions: 40,
+          total_amount: 1_000_000,
+          total_discount: 0,
+          average_per_transaction: 25_000,
+        },
+      ),
+    );
+
+    renderWithQuery(<SummaryCards filter={FILTER} />);
+
+    // Omzet 1,5 jt vs 1 jt → naik 50%; transaksi 30 vs 40 → turun 25%.
+    expect(
+      await screen.findByText(/naik 50% vs 30 hari sebelumnya/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/turun 25% vs 30 hari sebelumnya/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/naik 100% vs 30 hari sebelumnya/),
+    ).toBeInTheDocument();
+  });
+
+  it("periode sebelumnya kosong → tanpa persentase", async () => {
+    server.use(
+      perRentang(
+        {
+          total_transactions: 3,
+          total_amount: 30_000,
+          total_discount: 0,
+          average_per_transaction: 10_000,
+        },
+        {
+          total_transactions: 0,
+          total_amount: 0,
+          total_discount: 0,
+          average_per_transaction: 0,
+        },
+      ),
+    );
+
+    renderWithQuery(<SummaryCards filter={FILTER} />);
+
+    await screen.findByText("Rp 30.000");
+    expect(screen.queryByText(/hari sebelumnya/)).toBeNull();
   });
 });

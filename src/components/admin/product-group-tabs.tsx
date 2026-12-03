@@ -34,7 +34,7 @@ export function ProductGroupTabs() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Product Group"
+        title="Grup Produk"
         description="Atur group yang dipublish ke RabbitMQ dan konversi menu satuan ke warna colorplate."
       />
 

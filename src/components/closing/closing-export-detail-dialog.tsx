@@ -54,7 +54,7 @@ export function ClosingExportDetailDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Detail kiriman</DialogTitle>
           <DialogDescription>

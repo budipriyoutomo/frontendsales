@@ -27,10 +27,16 @@ const POLA_TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
  * `toISOString()` sengaja dihindari: fungsi itu mengubah ke UTC lebih dulu,
  * jadi jam 00:30 WIB akan tercatat sebagai tanggal kemarin.
  */
-function keTanggalLokal(d: Date): string {
+export function dateKeTanggal(d: Date): string {
   const bulan = String(d.getMonth() + 1).padStart(2, "0");
   const hari = String(d.getDate()).padStart(2, "0");
   return `${d.getFullYear()}-${bulan}-${hari}`;
+}
+
+/** Kebalikan `dateKeTanggal`: `yyyy-mm-dd` → `Date` lokal jam 00:00. */
+export function tanggalKeDate(nilai: string): Date {
+  const [tahun, bulan, hari] = nilai.split("-").map(Number);
+  return new Date(tahun, bulan - 1, hari);
 }
 
 function tanggalSah(nilai: string | null): string | null {
@@ -80,9 +86,64 @@ export function rentangDefault(hariIni: Date = new Date()): {
   );
 
   return {
-    start_date: keTanggalLokal(mulai),
-    end_date: keTanggalLokal(hariIni),
+    start_date: dateKeTanggal(mulai),
+    end_date: dateKeTanggal(hariIni),
   };
+}
+
+/**
+ * Periode pembanding (UI-18): panjangnya sama, berakhir sehari sebelum
+ * rentang terpilih. Outlet dan brand ikut, supaya yang dibandingkan
+ * irisan data yang sama.
+ */
+export function rentangSebelumnya(filter: Filter): Filter {
+  const hari = panjangRentangHari(filter) + 1;
+  const mulai = tanggalKeDate(filter.start_date);
+  const akhirBaru = new Date(
+    mulai.getFullYear(),
+    mulai.getMonth(),
+    mulai.getDate() - 1,
+  );
+  const mulaiBaru = new Date(
+    mulai.getFullYear(),
+    mulai.getMonth(),
+    mulai.getDate() - hari,
+  );
+  return {
+    ...filter,
+    start_date: dateKeTanggal(mulaiBaru),
+    end_date: dateKeTanggal(akhirBaru),
+  };
+}
+
+/** Pilihan cepat rentang tanggal — "N hari terakhir", termasuk hari ini. */
+export const PRESET_HARI = [7, 30, 90] as const;
+
+export function rentangPreset(
+  hari: number,
+  hariIni: Date = new Date(),
+): { start_date: string; end_date: string } {
+  const mulai = new Date(
+    hariIni.getFullYear(),
+    hariIni.getMonth(),
+    hariIni.getDate() - (hari - 1),
+  );
+  return { start_date: dateKeTanggal(mulai), end_date: dateKeTanggal(hariIni) };
+}
+
+/**
+ * Preset yang persis menggambarkan rentang ini (UI-06), supaya tombolnya bisa
+ * ditandai aktif. Harus berakhir hari ini — "7 hari minggu lalu" panjangnya
+ * sama tapi bukan "7 hari terakhir".
+ */
+export function presetAktif(
+  rentang: Pick<Filter, "start_date" | "end_date">,
+  hariIni: Date = new Date(),
+  daftar: readonly number[] = PRESET_HARI,
+): number | undefined {
+  if (rentang.end_date !== dateKeTanggal(hariIni)) return undefined;
+  const panjang = panjangRentangHari(rentang) + 1;
+  return daftar.find((hari) => hari === panjang);
 }
 
 export function bacaFilter(

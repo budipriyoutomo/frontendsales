@@ -71,6 +71,24 @@ describe("PengaturanView", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
+  it("kartu tema terpilih diberi tanda ✓ seperti warna aksen (UI-23)", async () => {
+    const user = userEvent.setup();
+    tampilkan();
+
+    await user.click(screen.getByRole("radio", { name: "Gelap" }));
+
+    const kartu = screen
+      .getByRole("radio", { name: "Gelap" })
+      .closest("label")!;
+    expect(kartu.querySelector("[data-tanda-pilih]")).not.toBeNull();
+  });
+
+  it("pratinjau tautan bergaya link (UI-23)", () => {
+    tampilkan();
+
+    expect(screen.getByText("Tautan").className).toMatch(/underline/);
+  });
+
   it("lolos pemeriksaan aksesibilitas dasar", async () => {
     const { container } = tampilkan();
     const hasil = await axe.run(container, {

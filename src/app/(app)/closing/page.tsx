@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import { PATHNAME_HEADER } from "@/proxy";
 
 export const metadata: Metadata = {
-  title: "Closing Report — Maharasa Sync",
+  title: "Laporan Closing — Maharasa Sync",
 };
 
 export default async function ClosingPage() {

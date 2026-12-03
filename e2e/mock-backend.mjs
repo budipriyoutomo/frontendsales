@@ -616,8 +616,9 @@ const server = createServer(async (req, res) => {
 
   // ---- penjualan ----------------------------------------------------
   if (path === "/api/sales/summary") {
+    // Seperti backend: transaksi void (Deleted != 0) tidak dihitung.
     const baris = SALES.filter(
-      (s) => !outletScope || s.outlet_code === outletScope,
+      (s) => (!outletScope || s.outlet_code === outletScope) && !s.deleted,
     );
     const total = baris.reduce((n, s) => n + s.receipt_pay_price, 0);
     return json(
@@ -746,8 +747,13 @@ const server = createServer(async (req, res) => {
   }
 
   if (path === "/api/sales/" || path === "/api/sales") {
+    // `?q=` mencari no. struk sebagian, tanpa beda huruf besar/kecil
+    // (sync-api feat/sales-search).
+    const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
     const semua = SALES.filter(
-      (s) => !outletScope || s.outlet_code === outletScope,
+      (s) =>
+        (!outletScope || s.outlet_code === outletScope) &&
+        (!q || (s.reference_no ?? "").toLowerCase().includes(q)),
     );
     const limit = Number(url.searchParams.get("limit") ?? 50);
     const offset = Number(url.searchParams.get("offset") ?? 0);
@@ -800,9 +806,11 @@ const server = createServer(async (req, res) => {
     return json(
       res,
       200,
+      // `outlet_name` dari closing report terbaru; null = belum pernah
+      // closing. Dibiarkan null supaya teks sel tetap kode outlet.
       bungkus([
-        { outlet_code: "OUTLET_001", is_active: true },
-        { outlet_code: "OUTLET_002", is_active: true },
+        { outlet_code: "OUTLET_001", is_active: true, outlet_name: null },
+        { outlet_code: "OUTLET_002", is_active: true, outlet_name: null },
       ]),
     );
   }
@@ -810,6 +818,102 @@ const server = createServer(async (req, res) => {
   // Belum ada brand — pemilih brand di filter tetap tersembunyi.
   if (path === "/api/brands" && method === "GET") {
     return json(res, 200, bungkus([]));
+  }
+
+  // ---- rute yang dulu tertinggal dari kontrak (UI-21) ---------------
+  if (path === "/api/sales/payments") {
+    const outletDipakai = outletScope
+      ? [outletScope]
+      : ["OUTLET_001", "OUTLET_002"];
+    // PaymentSummaryData: objek, bukan array.
+    const rows = outletDipakai.flatMap((outlet_code) => [
+      {
+        outlet_code,
+        pay_type_id: 1,
+        pay_type_name: "Cash",
+        total_transactions: 40,
+        total_amount: 6_000_000,
+      },
+      {
+        outlet_code,
+        pay_type_id: 2,
+        pay_type_name: "QRIS",
+        total_transactions: 20,
+        total_amount: 3_500_000,
+      },
+    ]);
+    return json(
+      res,
+      200,
+      bungkus({
+        rows,
+        total_amount: rows.reduce((n, r) => n + r.total_amount, 0),
+        transactions_without_payments: 0,
+      }),
+    );
+  }
+
+  if (path === "/api/brands/outlets" && method === "GET") {
+    if (user.role !== "admin") return tolak(res, 403, "Akses ditolak");
+    return json(
+      res,
+      200,
+      bungkus(
+        ["OUTLET_001", "OUTLET_002"].map((outlet_code) => ({
+          outlet_code,
+          is_active: true,
+          brand_id: null,
+          brand_code: null,
+          brand_name: null,
+        })),
+      ),
+    );
+  }
+
+  if ((path === "/api/products" || path === "/api/products/") && method === "GET") {
+    const data = [
+      {
+        id: 1,
+        code: "SU-001",
+        product_code: "100101",
+        name: "Salmon Nigiri",
+        category: "Sushi",
+        subcategory: null,
+        brand: null,
+        is_active: true,
+        pos_mappings: [],
+        created_at: "2026-09-01T08:00:00",
+        updated_at: null,
+      },
+      {
+        id: 2,
+        code: "MN-001",
+        product_code: null,
+        name: "Es Teh",
+        category: "Minuman",
+        subcategory: null,
+        brand: null,
+        is_active: true,
+        pos_mappings: [],
+        created_at: "2026-09-01T08:00:00",
+        updated_at: null,
+      },
+    ];
+    return json(res, 200, {
+      ...bungkus(data),
+      pagination: { limit: 50, offset: 0, total: data.length, has_more: false },
+    });
+  }
+
+  if (path === "/api/product-menus" && method === "GET") {
+    return json(res, 200, {
+      ...bungkus([]),
+      pagination: { limit: 50, offset: 0, total: 0, has_more: false },
+    });
+  }
+
+  if (path === "/api/product-menus/platecolors" && method === "GET") {
+    return json(res, 200, bungkus(["RED", "BLUE", "GREEN"]));
   }
 
   if (path === "/api/outlets/sync-status") {
@@ -1253,6 +1357,10 @@ const server = createServer(async (req, res) => {
           produk_colorplate_dipetakan: [],
           produk_belum_master: [],
           colorplate_tanpa_closing: [],
+          menu_tanpa_warna: [],
+          warna_tidak_lengkap: [],
+          transaksi_tanpa_pembayaran: 0,
+          pembayaran_tidak_sama: [],
           last_attempt: terakhir && ringkasKiriman(terakhir),
           last_sent: sampai && ringkasKiriman(sampai),
         };

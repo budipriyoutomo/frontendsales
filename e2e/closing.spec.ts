@@ -64,7 +64,9 @@ test.describe("Closing report (11.6)", () => {
     // Transaksi POS bukan colorplate juga tampil.
     const esTeh = barisMenu(page, "OUTLET_001", "Es Teh");
     await expect(esTeh.getByText("Tidak ada di Colorplate")).toBeVisible();
-    await expect(esTeh.getByText("Belum dipetakan ke menu")).toBeVisible();
+    // Baris tanpa menu menampilkan kecocokan master produk, bukan status
+    // mapping menu (closing-view `KecocokanMaster`).
+    await expect(esTeh.getByText("Belum ada di master produk")).toBeVisible();
     await expect(esTeh.getByRole("cell").nth(-5)).toHaveText("15");
   });
 
@@ -103,7 +105,7 @@ test.describe("Closing report (11.6)", () => {
     const nav = page.getByRole("navigation", { name: /menu utama/i }).first();
     await expect(nav.getByRole("link", { name: "Closing" })).toBeVisible();
     await expect(
-      nav.getByRole("link", { name: "Mapping Closing" }),
+      nav.getByRole("link", { name: "Mapping Menu Closing" }),
     ).toBeHidden();
 
     await page.goto("/closing-menu");
@@ -118,7 +120,7 @@ test.describe("Closing report (11.6)", () => {
     await page
       .getByRole("navigation", { name: /menu utama/i })
       .first()
-      .getByRole("link", { name: "Pesan RabbitMQ" })
+      .getByRole("link", { name: "Pesan Closing Masuk" })
       .click();
     await expect(page).toHaveURL(/\/closing-pesan/);
 
@@ -140,7 +142,7 @@ test.describe("Closing report (11.6)", () => {
 
     const nav = page.getByRole("navigation", { name: /menu utama/i }).first();
     await expect(
-      nav.getByRole("link", { name: "Pesan RabbitMQ" }),
+      nav.getByRole("link", { name: "Pesan Closing Masuk" }),
     ).toBeHidden();
 
     await page.goto("/closing-pesan");
@@ -216,14 +218,15 @@ test.describe("Kirim rekap closing ke API (backend Fase 8)", () => {
       .filter({ hasText: "Piring Kosong" })
       .getByRole("button", { name: /atur mapping/i })
       .click();
-    const status = page
-      .getByRole("dialog")
-      .getByRole("region", { name: "Status di POS" });
-    const tandai = status.getByRole("button", {
+    const dialog = page.getByRole("dialog");
+    const status = dialog.getByRole("region", { name: "Status di POS" });
+    // Tombol tandai ada di footer dialog; region status baru muncul setelah
+    // ditandai (UI-12).
+    const tandai = dialog.getByRole("button", {
       name: "Tandai tidak ada di POS",
     });
     // Di run lokal kedua, tanda dari run pertama masih ada.
-    await expect(status.getByRole("button")).toBeVisible();
+    await expect(tandai.or(status)).toBeVisible();
     if (await tandai.isVisible()) await tandai.click();
     await expect(
       status.getByRole("button", { name: "Lepas tanda" }),

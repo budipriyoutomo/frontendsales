@@ -23,7 +23,12 @@ import {
   KeadaanKosong,
 } from "@/components/dashboard/states";
 import { useSaleDetail } from "@/hooks/use-transaksi";
-import { formatAngka, formatRupiah, formatTanggalWaktu } from "@/lib/format";
+import {
+  formatAngka,
+  formatRupiah,
+  formatTanggal,
+  formatTanggalWaktu,
+} from "@/lib/format";
 import { transaksiVoid } from "@/lib/transaksi";
 import type { SalePayment } from "@/types/domain";
 
@@ -44,11 +49,14 @@ export function SaleDetailDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Detail transaksi</DialogTitle>
           <DialogDescription>
-            {transactionId === null ? null : `ID ${transactionId}`}
+            {/* No. struk yang dikenal kasir, bukan ID internal (UI-23). */}
+            {query.data
+              ? `No. struk ${query.data.reference_no ?? `#${query.data.transaction_id}`} · ${formatTanggal(query.data.sale_date)}`
+              : null}
           </DialogDescription>
         </DialogHeader>
 

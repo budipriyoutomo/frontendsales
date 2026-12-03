@@ -38,7 +38,7 @@ describe("RequireRole (3.3, 3.4, 3.9)", () => {
       </RequireRole>,
     );
 
-    expect(screen.getByText(/Manager/)).toBeInTheDocument();
+    expect(screen.getByText(/Manajer/)).toBeInTheDocument();
   });
 
   it("menawarkan jalan keluar, bukan layar buntu", () => {

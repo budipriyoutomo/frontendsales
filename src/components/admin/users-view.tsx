@@ -16,6 +16,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -47,6 +57,10 @@ import {
 } from "@/lib/user-guard";
 import type { UserAdmin } from "@/types/domain";
 import { PageHeader } from "@/components/layout/page-header";
+import { NAMA_ROLE } from "@/lib/auth/access";
+import type { Role } from "@/lib/auth/current-user";
+import { teksOutlet } from "@/components/outlet/outlet-label";
+import { useOutlets } from "@/hooks/use-sales";
 import { Paginasi } from "@/components/layout/paginasi";
 import { usePaginasiKlien } from "@/hooks/use-paginasi-klien";
 
@@ -63,6 +77,9 @@ export function UsersView({ sayaId }: { sayaId: number }) {
     full_name: "",
   });
   const [resetUntuk, setResetUntuk] = useState<UserAdmin | null>(null);
+  const [nonaktifkan, setNonaktifkan] = useState<UserAdmin | null>(null);
+  const [bukaForm, setBukaForm] = useState(false);
+  const outlets = useOutlets(true);
 
   const daftar = useQuery({
     queryKey: ["users"],
@@ -85,6 +102,7 @@ export function UsersView({ sayaId }: { sayaId: number }) {
         full_name: "",
       });
       setGalat({});
+      setBukaForm(false);
       void segarkan();
       toast.success("Pengguna dibuat.");
     },
@@ -110,6 +128,7 @@ export function UsersView({ sayaId }: { sayaId: number }) {
       patch: Record<string, unknown>;
     }) => api.request(`/api/users/${id}`, { method: "PATCH", body: patch }),
     onSuccess: () => {
+      setNonaktifkan(null);
       void segarkan();
       toast.success("Perubahan disimpan.");
     },
@@ -158,12 +177,26 @@ export function UsersView({ sayaId }: { sayaId: number }) {
       <PageHeader
         title="Pengguna"
         description="Akun yang bisa masuk ke dashboard ini."
+        actions={
+          <Button onClick={() => setBukaForm(true)}>Tambah pengguna</Button>
+        }
       />
 
-      <Card>
-        <CardContent>
+      <Dialog
+        open={bukaForm}
+        onOpenChange={(open) => {
+          if (!buat.isPending) setBukaForm(open);
+        }}
+      >
+        <DialogContent className="sm:max-w-xl">
           <form onSubmit={kirimBuat} className="space-y-4" noValidate>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <DialogHeader>
+              <DialogTitle>Tambah pengguna</DialogTitle>
+              <DialogDescription>
+                Pengguna mengganti kata sandi ini saat pertama masuk.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 id="email"
                 label="Email"
@@ -194,39 +227,81 @@ export function UsersView({ sayaId }: { sayaId: number }) {
                   value={form.role}
                   onValueChange={(v) => setForm({ ...form, role: v })}
                 >
-                  <SelectTrigger id="role">
+                  <SelectTrigger id="role" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {ROLE.map((r) => (
                       <SelectItem key={r} value={r}>
-                        {r}
+                        {NAMA_ROLE[r]}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              <Field
-                id="outlet_code"
-                label={
-                  form.role === "outlet"
-                    ? "Kode outlet (wajib)"
-                    : "Kode outlet (tidak dipakai)"
-                }
-                value={form.outlet_code}
-                onChange={(v) => setForm({ ...form, outlet_code: v })}
-                galat={galat.outlet_code}
-                disabled={form.role !== "outlet"}
-              />
+              {form.role === "outlet" ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="outlet_code">Outlet</Label>
+                  <Select
+                    value={form.outlet_code}
+                    onValueChange={(v) => setForm({ ...form, outlet_code: v })}
+                  >
+                    <SelectTrigger
+                      id="outlet_code"
+                      className="w-full"
+                      aria-invalid={galat.outlet_code ? true : undefined}
+                      aria-describedby={
+                        galat.outlet_code ? "outlet_code-galat" : undefined
+                      }
+                    >
+                      <SelectValue
+                        placeholder={
+                          outlets.isPending ? "Memuat outlet…" : "Pilih outlet"
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(outlets.data ?? []).map((o) => (
+                        <SelectItem key={o.outlet_code} value={o.outlet_code}>
+                          {teksOutlet(o.outlet_code, o.outlet_name)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {galat.outlet_code ? (
+                    <p
+                      id="outlet_code-galat"
+                      role="alert"
+                      className="text-destructive text-xs"
+                    >
+                      {galat.outlet_code}
+                    </p>
+                  ) : (
+                    <p className="text-muted-foreground text-xs">
+                      Hanya outlet yang sudah punya API key.
+                    </p>
+                  )}
+                </div>
+              ) : null}
             </div>
 
-            <Button type="submit" disabled={buat.isPending}>
-              {buat.isPending ? "Menyimpan…" : "Buat pengguna"}
-            </Button>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={buat.isPending}
+                onClick={() => setBukaForm(false)}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={buat.isPending}>
+                {buat.isPending ? "Menyimpan…" : "Buat pengguna"}
+              </Button>
+            </DialogFooter>
           </form>
-        </CardContent>
-      </Card>
+        </DialogContent>
+      </Dialog>
 
       <Card>
         <CardContent>
@@ -237,12 +312,12 @@ export function UsersView({ sayaId }: { sayaId: number }) {
           ) : semua.length === 0 ? (
             <KeadaanKosong
               judul="Belum ada pengguna"
-              keterangan="Buat pengguna pertama lewat form di atas."
+              keterangan="Buat pengguna pertama lewat tombol Tambah pengguna di atas."
             />
           ) : (
             <div>
               <div className="overflow-x-auto">
-                <Table>
+                <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Email</TableHead>
@@ -270,7 +345,9 @@ export function UsersView({ sayaId }: { sayaId: number }) {
                             ) : null}
                           </TableCell>
                           <TableCell>{u.full_name ?? "—"}</TableCell>
-                          <TableCell>{u.role}</TableCell>
+                          <TableCell>
+                            {NAMA_ROLE[u.role as Role] ?? u.role}
+                          </TableCell>
                           <TableCell>{u.outlet_code ?? "—"}</TableCell>
                           <TableCell>
                             <Badge
@@ -294,19 +371,14 @@ export function UsersView({ sayaId }: { sayaId: number }) {
 
                               {u.is_active ? (
                                 <Button
-                                  variant="outline"
+                                  variant="destructive"
                                   size="sm"
                                   disabled={!putusan.boleh || ubah.isPending}
                                   // Alasan tetap terbaca walau tombolnya mati.
                                   title={
                                     putusan.boleh ? undefined : putusan.alasan
                                   }
-                                  onClick={() =>
-                                    ubah.mutate({
-                                      id: u.id,
-                                      patch: { is_active: false },
-                                    })
-                                  }
+                                  onClick={() => setNonaktifkan(u)}
                                 >
                                   Nonaktifkan
                                 </Button>
@@ -350,6 +422,43 @@ export function UsersView({ sayaId }: { sayaId: number }) {
           )}
         </CardContent>
       </Card>
+
+      <AlertDialog
+        open={nonaktifkan !== null}
+        onOpenChange={(open) => {
+          if (!open && !ubah.isPending) setNonaktifkan(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Nonaktifkan pengguna?</AlertDialogTitle>
+            <AlertDialogDescription>
+              <span className="font-medium">{nonaktifkan?.email}</span> tidak
+              bisa masuk lagi sampai diaktifkan kembali. Datanya tidak dihapus.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={ubah.isPending}>
+              Batal
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={ubah.isPending}
+              onClick={(e) => {
+                // Tetap terbuka sampai PATCH selesai; ditutup di onSuccess.
+                e.preventDefault();
+                if (nonaktifkan)
+                  ubah.mutate({
+                    id: nonaktifkan.id,
+                    patch: { is_active: false },
+                  });
+              }}
+            >
+              {ubah.isPending ? "Menyimpan…" : "Nonaktifkan"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <ResetPasswordDialog
         user={resetUntuk}
@@ -431,7 +540,7 @@ function ResetPasswordDialog({
         }
       }}
     >
-      <DialogContent className="max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Reset kata sandi</DialogTitle>
           <DialogDescription>

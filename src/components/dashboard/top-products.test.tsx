@@ -52,6 +52,15 @@ describe("TopProducts — filter group (10.11)", () => {
     );
   });
 
+  it("subjudul sesuai urutan backend: qty terbanyak, bukan omzet", async () => {
+    renderWithQuery(<TopProducts filter={FILTER} onGroupChange={vi.fn()} />);
+
+    expect(
+      await screen.findByText(/10 produk dengan qty terbanyak/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/omzet tertinggi/i)).not.toBeInTheDocument();
+  });
+
   it("tanpa grup terpilih, tidak mengirim product_group", async () => {
     renderWithQuery(<TopProducts filter={FILTER} onGroupChange={vi.fn()} />);
 

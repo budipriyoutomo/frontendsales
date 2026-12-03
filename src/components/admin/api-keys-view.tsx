@@ -1,11 +1,20 @@
 "use client";
 
+import { OutletLabel } from "@/components/outlet/outlet-label";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -46,6 +55,7 @@ function ambilApiKey(body: unknown): string | null {
 export function ApiKeysView() {
   const qc = useQueryClient();
   const [outletBaru, setOutletBaru] = useState("");
+  const [bukaBuat, setBukaBuat] = useState(false);
   const [keyBaru, setKeyBaru] = useState<KeyBaru | null>(null);
   const [konfirmasi, setKonfirmasi] = useState<Konfirmasi | null>(null);
 
@@ -67,16 +77,17 @@ export function ApiKeysView() {
     },
     onSuccess: ({ outlet_code, apiKey }) => {
       setOutletBaru("");
+      setBukaBuat(false);
       void segarkan();
       if (apiKey) setKeyBaru({ outletCode: outlet_code, apiKey });
     },
     onError: (error) => {
-      // 409 berarti outletnya sudah punya key — arahkan ke Rotate, jangan
+      // 409 berarti outletnya sudah punya key — arahkan ke Ganti key, jangan
       // biarkan tampil sebagai "terjadi kesalahan" (TODO 6.2).
       if (error instanceof ApiError && error.status === 409) {
         toast.error("Outlet ini sudah punya API key", {
           description:
-            "Gunakan tombol Rotate pada barisnya untuk mengganti key yang ada.",
+            "Gunakan tombol Ganti key pada barisnya untuk mengganti key yang ada.",
         });
         return;
       }
@@ -100,7 +111,9 @@ export function ApiKeysView() {
       if (apiKey) setKeyBaru({ outletCode: outlet_code, apiKey });
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Rotate gagal."),
+      toast.error(
+        error instanceof Error ? error.message : "Gagal mengganti key.",
+      ),
   });
 
   const revoke = useMutation({
@@ -114,48 +127,100 @@ export function ApiKeysView() {
       toast.success("API key dicabut. POS outlet ini berhenti mengirim data.");
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Revoke gagal."),
+      toast.error(
+        error instanceof Error ? error.message : "Gagal mencabut key.",
+      ),
   });
 
   const sedangProses = rotate.isPending || revoke.isPending;
+
+  // UI-15: tidak ada daftar outlet tanpa key untuk dipilih (`/api/outlets`
+  // bersumber dari api_keys sendiri), jadi kode tetap diketik — tapi
+  // bentrokan dengan daftar yang sudah dimuat ditandai sebelum dikirim.
+  const kodeBaru = outletBaru.trim();
+  const semuaKode = (daftar.data ?? []).map((k) => k.outlet_code);
+  const sudahAda = semuaKode.includes(kodeBaru);
+  const mirip = sudahAda
+    ? undefined
+    : semuaKode.find((k) => k.toLowerCase() === kodeBaru.toLowerCase());
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="API Key"
         description="Kunci yang dipakai mesin POS tiap outlet untuk mengirim transaksi. Daftar ini hanya menampilkan awalan key — nilai penuhnya tidak disimpan di server."
+        actions={
+          <Button onClick={() => setBukaBuat(true)}>Buat API key</Button>
+        }
       />
 
-      <Card>
-        <CardContent>
+      <Dialog
+        open={bukaBuat}
+        onOpenChange={(open) => {
+          if (!buat.isPending) setBukaBuat(open);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
           <form
-            className="flex flex-wrap items-end gap-3"
+            className="space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
-              const kode = outletBaru.trim();
-              if (kode) buat.mutate(kode);
+              if (kodeBaru && !sudahAda) buat.mutate(kodeBaru);
             }}
           >
+            <DialogHeader>
+              <DialogTitle>Buat API key</DialogTitle>
+              <DialogDescription>
+                Satu outlet satu key. Key mentah hanya ditampilkan sekali
+                setelah dibuat.
+              </DialogDescription>
+            </DialogHeader>
             <div className="space-y-1.5">
               <Label htmlFor="outlet_baru">Kode outlet</Label>
               <Input
                 id="outlet_baru"
-                className="w-56"
                 value={outletBaru}
                 onChange={(e) => setOutletBaru(e.target.value)}
                 placeholder="OUTLET_001"
                 autoComplete="off"
+                spellCheck={false}
+                aria-invalid={sudahAda || undefined}
+                aria-describedby="outlet_baru_info"
               />
+              <p
+                id="outlet_baru_info"
+                className={
+                  sudahAda
+                    ? "text-destructive text-sm"
+                    : "text-muted-foreground text-sm"
+                }
+              >
+                {sudahAda
+                  ? `${kodeBaru} sudah punya API key — pakai Ganti key di daftar untuk menggantinya.`
+                  : mirip
+                    ? `Mirip ${mirip} yang sudah punya API key. Kode outlet membedakan huruf besar/kecil — pastikan bukan salah ketik.`
+                    : "Harus sama persis dengan kode outlet di mesin POS."}
+              </p>
             </div>
-            <Button
-              type="submit"
-              disabled={buat.isPending || outletBaru.trim() === ""}
-            >
-              {buat.isPending ? "Membuat…" : "Buat key"}
-            </Button>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={buat.isPending}
+                onClick={() => setBukaBuat(false)}
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                disabled={buat.isPending || kodeBaru === "" || sudahAda}
+              >
+                {buat.isPending ? "Membuat…" : "Buat key"}
+              </Button>
+            </DialogFooter>
           </form>
-        </CardContent>
-      </Card>
+        </DialogContent>
+      </Dialog>
 
       <Card>
         <CardContent>
@@ -166,12 +231,12 @@ export function ApiKeysView() {
           ) : (daftar.data ?? []).length === 0 ? (
             <KeadaanKosong
               judul="Belum ada API key"
-              keterangan="Buat key pertama dengan mengisi kode outlet di atas."
+              keterangan="Buat key pertama lewat tombol Buat API key di atas."
             />
           ) : (
             <div>
               <div className="overflow-x-auto">
-                <Table>
+                <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Outlet</TableHead>
@@ -185,7 +250,7 @@ export function ApiKeysView() {
                     {paginasi.halaman.map((k) => (
                       <TableRow key={k.outlet_code}>
                         <TableCell className="font-medium">
-                          {k.outlet_code}
+                          <OutletLabel code={k.outlet_code} />
                         </TableCell>
                         <TableCell className="font-mono text-sm">
                           {k.key_prefix ?? "—"}
@@ -212,10 +277,10 @@ export function ApiKeysView() {
                                 })
                               }
                             >
-                              Rotate
+                              Ganti key
                             </Button>
                             <Button
-                              variant="ghost"
+                              variant="destructive"
                               size="sm"
                               disabled={!k.is_active}
                               onClick={() =>
@@ -225,7 +290,7 @@ export function ApiKeysView() {
                                 })
                               }
                             >
-                              Revoke
+                              Cabut key
                             </Button>
                           </div>
                         </TableCell>
@@ -253,7 +318,7 @@ export function ApiKeysView() {
           if (!open) setKonfirmasi(null);
         }}
         judul={
-          konfirmasi?.aksi === "revoke" ? "Cabut API key" : "Rotate API key"
+          konfirmasi?.aksi === "revoke" ? "Cabut API key" : "Ganti API key"
         }
         keterangan={
           konfirmasi?.aksi === "revoke"
@@ -261,7 +326,7 @@ export function ApiKeysView() {
             : `Key lama outlet ${konfirmasi?.outletCode} langsung tidak berlaku. POS di sana berhenti mengirim data sampai key baru dipasang.`
         }
         teksKonfirmasi={konfirmasi?.outletCode ?? ""}
-        labelAksi={konfirmasi?.aksi === "revoke" ? "Cabut key" : "Rotate key"}
+        labelAksi={konfirmasi?.aksi === "revoke" ? "Cabut key" : "Ganti key"}
         sedangProses={sedangProses}
         onKonfirmasi={() => {
           if (!konfirmasi) return;

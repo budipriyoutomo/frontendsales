@@ -104,11 +104,27 @@ describe("ProductGroupsView — daftar (10.5, 10.8)", () => {
   });
 });
 
+/** Form tambah group ada di dialog, dibuka dari tombol header (UI-17). */
+async function bukaForm(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Tambah group" }));
+  await screen.findByRole("dialog", { name: "Tambah group" });
+}
+
 describe("ProductGroupsView — tambah (10.6, 10.14)", () => {
+  it("form tidak selalu terbuka; dibuka dari tombol header (UI-17)", async () => {
+    renderWithQuery(<ProductGroupsView />);
+
+    await screen.findByText("COLORPLATE");
+    expect(screen.queryByLabelText(/nama group/i)).toBeNull();
+    await bukaForm(userEvent.setup());
+    expect(screen.getByLabelText(/nama group/i)).toBeVisible();
+  });
+
   it("menampilkan pratinjau bentuk normal sebelum dikirim", async () => {
     renderWithQuery(<ProductGroupsView />);
     const user = userEvent.setup();
 
+    await bukaForm(user);
     await user.type(screen.getByLabelText(/nama group/i), " colorplate ");
 
     expect(screen.getByText(/akan tersimpan sebagai/i)).toHaveTextContent(
@@ -131,8 +147,9 @@ describe("ProductGroupsView — tambah (10.6, 10.14)", () => {
     renderWithQuery(<ProductGroupsView />);
     const user = userEvent.setup();
 
+    await bukaForm(user);
     await user.type(screen.getByLabelText(/nama group/i), "minuman");
-    await user.click(screen.getByRole("button", { name: /tambah group/i }));
+    await user.click(screen.getByRole("button", { name: /simpan group/i }));
 
     await waitFor(() => expect(body).toEqual({ product_group: "minuman" }));
     await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
@@ -154,8 +171,9 @@ describe("ProductGroupsView — tambah (10.6, 10.14)", () => {
     renderWithQuery(<ProductGroupsView />);
     const user = userEvent.setup();
 
+    await bukaForm(user);
     await user.type(screen.getByLabelText(/nama group/i), "promo lama");
-    await user.click(screen.getByRole("button", { name: /tambah group/i }));
+    await user.click(screen.getByRole("button", { name: /simpan group/i }));
 
     await waitFor(() => expect(toastError).toHaveBeenCalled());
     const [judul, opsi] = toastError.mock.calls.at(-1)!;
@@ -179,9 +197,10 @@ describe("ProductGroupsView — tambah (10.6, 10.14)", () => {
     renderWithQuery(<ProductGroupsView />);
     const user = userEvent.setup();
 
+    await bukaForm(user);
     const input = screen.getByLabelText(/nama group/i);
     await user.type(input, "   ");
-    await user.click(screen.getByRole("button", { name: /tambah group/i }));
+    await user.click(screen.getByRole("button", { name: /simpan group/i }));
 
     expect(await screen.findByText(/wajib diisi/i)).toBeInTheDocument();
     expect(input).toHaveAttribute("aria-invalid", "true");
@@ -201,9 +220,10 @@ describe("ProductGroupsView — tambah (10.6, 10.14)", () => {
     renderWithQuery(<ProductGroupsView />);
     const user = userEvent.setup();
 
+    await bukaForm(user);
     const input = screen.getByLabelText(/nama group/i);
     await user.type(input, "X");
-    await user.click(screen.getByRole("button", { name: /tambah group/i }));
+    await user.click(screen.getByRole("button", { name: /simpan group/i }));
 
     expect(
       await screen.findByText("product_group maksimal 255 karakter"),
@@ -300,5 +320,20 @@ describe("ProductGroupsView — aktif/nonaktif (10.7, 10.15)", () => {
     );
 
     await waitFor(() => expect(body).toEqual({ is_active: true }));
+  });
+});
+
+describe("ProductGroupsView — aksi destruktif dibedakan (UI-13)", () => {
+  it("Nonaktifkan bergaya destruktif, Aktifkan tidak", async () => {
+    renderWithQuery(<ProductGroupsView />);
+
+    const aktif = (await screen.findByText("COLORPLATE")).closest("tr")!;
+    expect(
+      within(aktif).getByRole("button", { name: "Nonaktifkan" }).className,
+    ).toMatch(/text-destructive/);
+    const nonaktif = screen.getByText("PROMO LAMA").closest("tr")!;
+    expect(
+      within(nonaktif).getByRole("button", { name: "Aktifkan" }).className,
+    ).not.toMatch(/text-destructive/);
   });
 });

@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/chart";
 import { IsiKartu } from "@/components/dashboard/states";
 import { useDailySales } from "@/hooks/use-sales";
+import { isiHariKosong } from "@/lib/daily";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import type { Filter } from "@/lib/filter";
 import type { DailyRow } from "@/types/domain";
@@ -67,7 +68,7 @@ export function DailyChart({ filter }: { filter: Filter }) {
           {(data) => (
             <ChartContainer config={config} className="h-64 w-full">
               <AreaChart
-                data={data}
+                data={isiHariKosong(data, filter)}
                 margin={{ top: 8, right: 8, bottom: 0, left: 8 }}
               >
                 <defs>
@@ -126,7 +127,8 @@ export function DailyChart({ filter }: { filter: Filter }) {
                 />
 
                 <Area
-                  type="monotone"
+                  // Linear: monotone menggambar puncak/lembah palsu di antara titik.
+                  type="linear"
                   dataKey="total_amount"
                   stroke="var(--color-total_amount)"
                   strokeWidth={2}

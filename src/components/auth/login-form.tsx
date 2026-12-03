@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,6 +33,7 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [lihatSandi, setLihatSandi] = useState(false);
   const [mengirim, setMengirim] = useState(false);
   const [pesan, setPesan] = useState<string | null>(null);
   const [tungguDetik, setTungguDetik] = useState(0);
@@ -106,15 +108,35 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
 
       <div className="space-y-2">
         <Label htmlFor="password">Kata sandi</Label>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          disabled={mengirim}
-        />
+        <div className="relative">
+          <Input
+            id="password"
+            name="password"
+            type={lihatSandi ? "text" : "password"}
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={mengirim}
+            className="pr-10"
+          />
+          {/* Teks tersembunyi, bukan aria-label: aria-label ikut cocok
+              dengan pencarian label "Kata sandi" dan membuat field ambigu. */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="absolute top-1/2 right-1 size-7 -translate-y-1/2"
+            aria-pressed={lihatSandi}
+            onClick={() => setLihatSandi((v) => !v)}
+          >
+            {lihatSandi ? (
+              <EyeOff aria-hidden className="size-4" />
+            ) : (
+              <Eye aria-hidden className="size-4" />
+            )}
+            <span className="sr-only">Tampilkan kata sandi</span>
+          </Button>
+        </div>
       </div>
 
       {pesan ? (

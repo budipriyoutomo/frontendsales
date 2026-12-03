@@ -233,3 +233,37 @@ describe("GroupRecap — rekap (10.10, 10.17, 10.18)", () => {
     expect(screen.getByRole("button", { name: /coba lagi/i })).toBeVisible();
   });
 });
+
+describe("GroupRecap — desimal seragam (UI-23)", () => {
+  it("kolom Terjual memakai jumlah desimal yang sama di semua baris", async () => {
+    const baris = (product_name: string, sold: number) => ({
+      product_group: "COLORPLATE",
+      product_name,
+      outlet_code: "OUT1",
+      sale_date: "2026-09-12",
+      sold,
+    });
+    server.use(
+      http.get("/api/sales/by-group", () =>
+        HttpResponse.json({
+          success: true,
+          data: [baris("A", 2), baris("B", 2.5), baris("C", 1.25)],
+        }),
+      ),
+    );
+
+    renderWithQuery(
+      <GroupRecap
+        filter={FILTER}
+        terpilih={["COLORPLATE"]}
+        onTerpilihChange={vi.fn()}
+      />,
+    );
+
+    const sel = (nama: string) => within(screen.getByText(nama).closest("tr")!);
+    await screen.findByText("A");
+    expect(sel("A").getByText("2,00")).toBeInTheDocument();
+    expect(sel("B").getByText("2,50")).toBeInTheDocument();
+    expect(sel("C").getByText("1,25")).toBeInTheDocument();
+  });
+});

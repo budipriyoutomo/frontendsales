@@ -191,7 +191,7 @@ export function ClosingMenusView() {
                     : "overflow-x-auto"
                 }
               >
-                <Table>
+                <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Menu closing</TableHead>

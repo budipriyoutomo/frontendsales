@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  desimalKolom,
   formatAngka,
   formatDurasiTunggu,
   formatRupiah,
@@ -126,5 +127,20 @@ describe("formatDurasiTunggu (2.6)", () => {
 
   it("tidak pernah menampilkan angka negatif", () => {
     expect(formatDurasiTunggu(-5)).toBe("0 detik");
+  });
+});
+
+describe("angka desimal seragam per kolom (UI-23)", () => {
+  it("jumlah desimal = terbanyak di kolom, maksimal 2", () => {
+    expect(desimalKolom([2, 2.5, 1.25])).toBe(2);
+    expect(desimalKolom([2, 2.5])).toBe(1);
+    expect(desimalKolom([3, 4])).toBe(0);
+    expect(desimalKolom([1 / 3])).toBe(2);
+  });
+
+  it("formatAngka dengan jumlah desimal tetap", () => {
+    expect(formatAngka(2, 2)).toBe("2,00");
+    expect(formatAngka(2.5, 2)).toBe("2,50");
+    expect(formatAngka(1234.5, 1)).toBe("1.234,5");
   });
 });

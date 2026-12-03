@@ -91,7 +91,7 @@ export const NAV: readonly NavItem[] = [
     // Menentukan event apa yang diterima consumer RabbitMQ — sama sensitifnya
     // dengan API key, jadi manager pun tidak (TODO 10.4).
     href: "/product-group",
-    label: "Product Group",
+    label: "Grup Produk",
     icon: "group",
     roles: ["admin"],
     section: "master",
@@ -100,7 +100,7 @@ export const NAV: readonly NavItem[] = [
     // Mapping mengubah angka perbandingan semua outlet — sama seperti
     // mapping product group, hanya admin.
     href: "/closing-menu",
-    label: "Mapping Closing",
+    label: "Mapping Menu Closing",
     icon: "mapping",
     roles: ["admin"],
     section: "integrasi",
@@ -109,7 +109,7 @@ export const NAV: readonly NavItem[] = [
     // Payload mentah semua outlet, termasuk pesan yang ditolak — hanya admin,
     // sama seperti backend /api/closing-messages.
     href: "/closing-pesan",
-    label: "Pesan RabbitMQ",
+    label: "Pesan Closing Masuk",
     icon: "pesan",
     roles: ["admin"],
     section: "integrasi",
@@ -155,3 +155,10 @@ export function bolehMasukHalaman(role: Role, pathname: string): boolean {
 export function bolehLihatPemilihOutlet(role: Role): boolean {
   return role !== "outlet";
 }
+
+/** Nama role untuk tampilan (UI-16) — nilai mentah tetap dipakai di API. */
+export const NAMA_ROLE: Record<Role, string> = {
+  admin: "Admin",
+  manager: "Manajer",
+  outlet: "Outlet",
+};

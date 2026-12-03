@@ -465,6 +465,55 @@ describe("ClosingMenusView — atur mapping", () => {
   });
 });
 
+describe("ClosingMenusView — urutan dialog mapping (UI-12)", () => {
+  async function bukaDialog(nama: string) {
+    const user = userEvent.setup();
+    renderWithQuery(<ClosingMenusView />);
+    const row = (await screen.findByText(nama)).closest("tr")!;
+    await user.click(
+      within(row).getByRole("button", { name: /atur mapping/i }),
+    );
+    return { user, dialog: await screen.findByRole("dialog") };
+  }
+
+  function sebelum(a: Element, b: Element) {
+    return Boolean(
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  }
+
+  it("cari produk POS paling atas, lalu warna piring, tanda tidak ada di POS di footer", async () => {
+    const { dialog } = await bukaDialog("Salmon Nigiri");
+
+    const cari = within(dialog).getByLabelText(/cari produk pos/i);
+    const warna = within(dialog).getByRole("combobox", {
+      name: /warna piring/i,
+    });
+    const tandai = within(dialog).getByRole("button", {
+      name: "Tandai tidak ada di POS",
+    });
+
+    expect(sebelum(cari, warna)).toBe(true);
+    expect(sebelum(warna, tandai)).toBe(true);
+    expect(tandai.closest("[data-slot=dialog-footer]")).not.toBeNull();
+  });
+
+  it("penjelasan pengali menempel di field pengali, bukan di judul dialog", async () => {
+    const { user, dialog } = await bukaDialog("Salmon Nigiri");
+
+    expect(
+      within(dialog).queryByText(/^Pengali = /, { selector: "p" }),
+    ).toBeNull();
+
+    await user.type(within(dialog).getByLabelText(/cari produk pos/i), "paket");
+    await within(dialog).findByText("Salmon Paket 2");
+    const pengali = within(dialog).getAllByLabelText(/pengali produk/i)[0];
+    expect(pengali).toHaveAccessibleDescription(
+      /unit produk POS untuk 1 porsi/,
+    );
+  });
+});
+
 describe("ClosingMenusView — tidak ada di POS", () => {
   async function bukaDialog(nama: string, status = "Semua") {
     const user = userEvent.setup();

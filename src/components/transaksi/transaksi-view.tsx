@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { OutletLabel } from "@/components/outlet/outlet-label";
+import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
@@ -8,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -24,14 +27,42 @@ import {
 } from "@/components/dashboard/states";
 import { SaleDetailDialog } from "@/components/transaksi/sale-detail-dialog";
 import { LIMIT_DEFAULT, useSalesList } from "@/hooks/use-transaksi";
+import { useSummary } from "@/hooks/use-sales";
 import { api } from "@/lib/api/browser";
 import { bacaFilter, filterKeQuery, filterKeSearchParams } from "@/lib/filter";
-import { formatRupiah, formatTanggal } from "@/lib/format";
+import { formatAngka, formatRupiah, formatTanggal } from "@/lib/format";
 import { transaksiVoid } from "@/lib/transaksi";
 import type { Role } from "@/lib/auth/current-user";
 import { unduhResponse } from "@/lib/download";
 import { ApiError } from "@/lib/api/client";
 import { Paginasi } from "@/components/layout/paginasi";
+
+/** Jeda sebelum pencarian dikirim — satu request per ketikan terlalu boros. */
+const JEDA_CARI_MS = 300;
+
+/**
+ * Ringkasan di atas tabel (UI-20). `total` dari list memuat void, summary
+ * tidak — selisihnya adalah jumlah void. Saat mencari, summary (yang tidak
+ * mengenal `q`) tidak berlaku, jadi hanya jumlah hasil yang ditampilkan.
+ */
+function teksRingkasanTransaksi({
+  q,
+  total,
+  bukanVoid,
+  dibayar,
+}: {
+  q: string;
+  total?: number;
+  bukanVoid?: number;
+  dibayar?: number;
+}): string {
+  if (total === undefined) return "";
+  if (q) return `${formatAngka(total)} struk cocok dengan “${q}”`;
+  if (bukanVoid === undefined || dibayar === undefined)
+    return `${formatAngka(total)} struk`;
+  const void_ = Math.max(0, total - bukanVoid);
+  return `${formatAngka(total)} struk · dibayar ${formatRupiah(dibayar)} · ${formatAngka(void_)} void`;
+}
 
 export function TransaksiView({ role }: { role: Role }) {
   const router = useRouter();
@@ -50,11 +81,35 @@ export function TransaksiView({ role }: { role: Role }) {
   const [dipilih, setDipilih] = useState<number | null>(null);
   const [mengekspor, setMengekspor] = useState(false);
 
-  const query = useSalesList(filter, offset);
+  // Pencarian no. struk (UI-20) hidup di URL seperti filter lain; input
+  // lokal hanya menahan ketikan sampai jeda debounce.
+  const q = (searchParams.get("q") ?? "").trim();
+  const [cari, setCari] = useState(q);
+
+  const query = useSalesList(filter, offset, LIMIT_DEFAULT, q);
+  const summary = useSummary(filter);
   const pagination = query.data?.pagination;
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const berikutnya = cari.trim();
+      if (berikutnya === q) return;
+      // filterKeSearchParams membuang offset — hasil pencarian baru mulai
+      // dari halaman pertama.
+      const params = filterKeSearchParams(
+        filter,
+        new URLSearchParams(searchParams.toString()),
+      );
+      if (berikutnya) params.set("q", berikutnya);
+      else params.delete("q");
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    }, JEDA_CARI_MS);
+    return () => clearTimeout(t);
+  }, [cari, q, filter, searchParams, pathname, router]);
 
   function pindahKe(offsetBaru: number) {
     const params = filterKeSearchParams(filter);
+    if (q) params.set("q", q);
     if (offsetBaru > 0) params.set("offset", String(offsetBaru));
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }
@@ -105,15 +160,42 @@ export function TransaksiView({ role }: { role: Role }) {
       <FilterBar role={role} />
 
       <Card>
-        <CardContent>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="cari-struk">Cari no. struk</Label>
+              <Input
+                id="cari-struk"
+                className="w-64"
+                value={cari}
+                onChange={(e) => setCari(e.target.value)}
+                placeholder="REF-0012"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </div>
+            <p className="text-sm font-medium" aria-live="polite">
+              {teksRingkasanTransaksi({
+                q,
+                total: pagination?.total,
+                bukanVoid: summary.data?.total_transactions,
+                dibayar: summary.data?.total_amount,
+              })}
+            </p>
+          </div>
+
           {query.isPending ? (
             <KartuSkeleton baris={8} />
           ) : query.isError ? (
             <KeadaanGagal error={query.error} onCobaLagi={query.refetch} />
           ) : baris.length === 0 ? (
             <KeadaanKosong
-              judul="Belum ada transaksi"
-              keterangan="Tidak ada struk pada rentang tanggal ini. Coba perlebar rentangnya."
+              judul={q ? "Struk tidak ditemukan" : "Belum ada transaksi"}
+              keterangan={
+                q
+                  ? `Tidak ada no. struk yang memuat “${q}” pada rentang tanggal ini.`
+                  : "Tidak ada struk pada rentang tanggal ini. Coba perlebar rentangnya."
+              }
             />
           ) : (
             <div
@@ -122,7 +204,7 @@ export function TransaksiView({ role }: { role: Role }) {
               }
             >
               <div className="overflow-x-auto">
-                <Table>
+                <Table stickyHeader>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Tanggal</TableHead>
@@ -144,7 +226,9 @@ export function TransaksiView({ role }: { role: Role }) {
                           }
                         >
                           <TableCell>{formatTanggal(s.sale_date)}</TableCell>
-                          <TableCell>{s.outlet_code ?? "—"}</TableCell>
+                          <TableCell>
+                            <OutletLabel code={s.outlet_code} />
+                          </TableCell>
                           <TableCell className="flex items-center gap-2">
                             <span
                               className={void_ ? "line-through" : undefined}

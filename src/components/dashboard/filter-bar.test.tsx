@@ -1,10 +1,11 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/msw/server";
 import { renderWithQuery } from "@/test/render";
 import { FilterBar } from "@/components/dashboard/filter-bar";
+import { filterKeSearchParams, rentangPreset } from "@/lib/filter";
 
 const replace = vi.fn();
 let searchParams = new URLSearchParams();
@@ -52,15 +53,27 @@ function paramsTerakhir() {
   return new URLSearchParams(url.split("?")[1]);
 }
 
+/** Buka pemilih rentang, lalu klik dua tanggal (UI-07). */
+async function pilihRentang(awal: string, akhir: string) {
+  const user = userEvent.setup();
+  await user.click(screen.getByLabelText("Tanggal"));
+  for (const teks of [awal, akhir]) {
+    await user.click(
+      screen.getAllByRole("button", { name: new RegExp(`, ${teks}`) })[0],
+    );
+  }
+}
+
+async function bukaPilihanCepat() {
+  await userEvent.setup().click(screen.getByLabelText("Tanggal"));
+  return screen.getByRole("group", { name: /pilihan cepat/i });
+}
+
 describe("FilterBar — rentang tanggal (4.1, 4.8, 4.10)", () => {
   it("menulis rentang baru ke URL supaya bisa dibagikan", async () => {
     renderWithQuery(<FilterBar role="admin" />);
 
-    // Input tanggal dikendalikan URL, jadi nilainya diganti sekali jalan —
-    // mengetik per karakter akan memancarkan tanggal setengah jadi.
-    fireEvent.change(screen.getByLabelText(/dari tanggal/i), {
-      target: { value: "2026-03-15" },
-    });
+    await pilihRentang("15 Maret 2026", "31 Maret 2026");
 
     await waitFor(() => expect(replace).toHaveBeenCalled());
     const terakhir = replace.mock.calls.at(-1)![0] as string;
@@ -74,13 +87,10 @@ describe("FilterBar — rentang tanggal (4.1, 4.8, 4.10)", () => {
     );
     renderWithQuery(<FilterBar role="admin" />);
 
-    fireEvent.change(screen.getByLabelText(/sampai tanggal/i), {
-      target: { value: "2026-03-20" },
-    });
+    await pilihRentang("1 Maret 2026", "20 Maret 2026");
 
     await waitFor(() => expect(replace).toHaveBeenCalled());
-    const terakhir = replace.mock.calls.at(-1)![0] as string;
-    const params = new URLSearchParams(terakhir.split("?")[1]);
+    const params = paramsTerakhir();
     expect(params.get("end_date")).toBe("2026-03-20");
     expect(params.getAll("product_group")).toEqual(["A", "B"]);
   });
@@ -94,41 +104,59 @@ describe("FilterBar — rentang tanggal (4.1, 4.8, 4.10)", () => {
     );
     renderWithQuery(<FilterBar role="admin" />);
 
-    fireEvent.change(screen.getByLabelText(/dari tanggal/i), {
-      target: { value: "2026-03-05" },
-    });
+    await pilihRentang("5 Maret 2026", "31 Maret 2026");
 
     await waitFor(() => expect(replace).toHaveBeenCalled());
-    const params = new URLSearchParams(
-      (replace.mock.calls.at(-1)![0] as string).split("?")[1],
-    );
+    const params = paramsTerakhir();
     expect(params.has("offset")).toBe(false);
     // Yang bukan urusan paginasi tetap dibawa.
     expect(params.getAll("product_group")).toEqual(["A"]);
   });
 
-  it("menampilkan nilai filter dari URL, bukan dari state sendiri", () => {
+  it("menampilkan nilai filter dari URL dalam format id-ID (UI-07)", () => {
     renderWithQuery(<FilterBar role="admin" />);
 
-    expect(screen.getByLabelText(/dari tanggal/i)).toHaveValue("2026-03-01");
-    expect(screen.getByLabelText(/sampai tanggal/i)).toHaveValue("2026-03-31");
+    expect(screen.getByLabelText("Tanggal")).toHaveTextContent(
+      "01 Mar 2026 – 31 Mar 2026",
+    );
   });
 
   it("preset 7 hari menulis rentang tujuh hari ke URL", async () => {
     renderWithQuery(<FilterBar role="admin" />);
 
+    const grup = await bukaPilihanCepat();
     await userEvent
       .setup()
-      .click(screen.getByRole("button", { name: "7 hari" }));
+      .click(within(grup).getByRole("button", { name: "7 hari terakhir" }));
 
-    const terakhir = replace.mock.calls.at(-1)![0] as string;
-    const params = new URLSearchParams(terakhir.split("?")[1]);
-    const mulai = new Date(params.get("start_date")!);
-    const akhir = new Date(params.get("end_date")!);
-    const selisihHari =
-      (akhir.getTime() - mulai.getTime()) / (1000 * 60 * 60 * 24);
+    expect(paramsTerakhir().get("start_date")).toBe(
+      rentangPreset(7).start_date,
+    );
+    expect(paramsTerakhir().get("end_date")).toBe(rentangPreset(7).end_date);
+  });
+});
 
-    expect(selisihHari).toBe(6); // 7 hari termasuk hari ini
+describe("FilterBar — preset aktif (UI-06)", () => {
+  it("preset yang cocok dengan filter ditandai aria-pressed", async () => {
+    searchParams = filterKeSearchParams(rentangPreset(7));
+    renderWithQuery(<FilterBar role="admin" />);
+
+    const grup = await bukaPilihanCepat();
+    expect(
+      within(grup).getByRole("button", { name: "7 hari terakhir" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      within(grup).getByRole("button", { name: "30 hari terakhir" }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("rentang bebas → tidak ada preset aktif", async () => {
+    renderWithQuery(<FilterBar role="admin" />);
+
+    const grup = await bukaPilihanCepat();
+    for (const tombol of within(grup).getAllByRole("button")) {
+      expect(tombol).toHaveAttribute("aria-pressed", "false");
+    }
   });
 });
 
@@ -163,7 +191,7 @@ describe("FilterBar — pemilih outlet per role (3.8)", () => {
     );
 
     renderWithQuery(<FilterBar role="outlet" />);
-    await screen.findByLabelText(/dari tanggal/i);
+    await screen.findByLabelText("Tanggal");
 
     expect(diminta).toBe(0);
   });
@@ -240,7 +268,7 @@ describe("FilterBar — brand", () => {
     );
 
     renderWithQuery(<FilterBar role="outlet" />);
-    await screen.findByLabelText(/dari tanggal/i);
+    await screen.findByLabelText("Tanggal");
 
     expect(screen.queryByLabelText(/brand/i)).not.toBeInTheDocument();
     expect(diminta).toBe(0);
@@ -306,5 +334,34 @@ describe("FilterBar — batas rentang", () => {
     renderWithQuery(<FilterBar role="admin" />);
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("FilterBar — nama outlet (UI-08)", () => {
+  it("pilihan outlet menampilkan nama dan kode", async () => {
+    server.use(
+      http.get("/api/outlets", () =>
+        HttpResponse.json({
+          success: true,
+          data: [
+            {
+              outlet_code: "OUT1",
+              is_active: true,
+              brand_code: "MHR",
+              outlet_name: "Sentul",
+            },
+          ],
+        }),
+      ),
+    );
+    renderWithQuery(<FilterBar role="admin" />);
+
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("combobox", { name: /outlet/i }));
+
+    expect(
+      await screen.findByRole("option", { name: "Sentul (OUT1)" }),
+    ).toBeVisible();
   });
 });

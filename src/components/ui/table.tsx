@@ -3,11 +3,27 @@
 import * as React from "react"
 import { cn } from "cn"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+/**
+ * `stickyHeader` (UI-10): wadah menggulir sendiri, setinggi layar dikurangi
+ * topbar, dan `thead` menempel di atasnya. `sticky` ke halaman tidak bisa:
+ * `overflow-x-auto` menjadikan wadah ini scroll container, jadi header akan
+ * menempel ke wadah yang tidak pernah digulir vertikal.
+ */
+function Table({
+  className,
+  stickyHeader = false,
+  ...props
+}: React.ComponentProps<"table"> & { stickyHeader?: boolean }) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      data-sticky-header={stickyHeader || undefined}
+      className={cn(
+        "relative w-full",
+        stickyHeader
+          ? "max-h-[calc(100dvh-8rem)] overflow-auto [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-20 [&_thead_th]:bg-card [&_thead_tr]:hover:bg-transparent"
+          : "overflow-x-auto"
+      )}
     >
       <table
         data-slot="table"

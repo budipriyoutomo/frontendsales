@@ -23,7 +23,7 @@ import {
   KeadaanKosong,
 } from "@/components/dashboard/states";
 import { useSalesByGroup, useSalesProductGroups } from "@/hooks/use-sales";
-import { formatAngka, formatTanggal } from "@/lib/format";
+import { desimalKolom, formatAngka, formatTanggal } from "@/lib/format";
 import type { Filter } from "@/lib/filter";
 import type { ProductGroupSalesRow } from "@/types/domain";
 
@@ -143,40 +143,45 @@ export function GroupRecap({
               keterangan: "Coba rentang tanggal atau group yang lain.",
             }}
           >
-            {(data) => (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Group</TableHead>
-                      <TableHead>Produk</TableHead>
-                      <TableHead>Outlet</TableHead>
-                      <TableHead>Tanggal</TableHead>
-                      <TableHead className="text-right">Terjual</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {data.map((r, i) => (
-                      <TableRow
-                        key={`${r.product_group}|${r.product_name}|${r.outlet_code}|${r.sale_date}|${i}`}
-                      >
-                        <TableCell className="font-mono text-xs">
-                          {r.product_group}
-                        </TableCell>
-                        <TableCell className="font-medium">
-                          {r.product_name ?? "—"}
-                        </TableCell>
-                        <TableCell>{r.outlet_code ?? "—"}</TableCell>
-                        <TableCell>{formatTanggal(r.sale_date)}</TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatAngka(r.sold)}
-                        </TableCell>
+            {(data) => {
+              // Satu jumlah desimal untuk seluruh kolom (UI-23): qty porsi
+              // bisa desimal, dan "2" di atas "2,5" sulit dibandingkan.
+              const desimal = desimalKolom(data.map((r) => r.sold));
+              return (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Group</TableHead>
+                        <TableHead>Produk</TableHead>
+                        <TableHead>Outlet</TableHead>
+                        <TableHead>Tanggal</TableHead>
+                        <TableHead className="text-right">Terjual</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
+                    </TableHeader>
+                    <TableBody>
+                      {data.map((r, i) => (
+                        <TableRow
+                          key={`${r.product_group}|${r.product_name}|${r.outlet_code}|${r.sale_date}|${i}`}
+                        >
+                          <TableCell className="font-mono text-xs">
+                            {r.product_group}
+                          </TableCell>
+                          <TableCell className="font-medium">
+                            {r.product_name ?? "—"}
+                          </TableCell>
+                          <TableCell>{r.outlet_code ?? "—"}</TableCell>
+                          <TableCell>{formatTanggal(r.sale_date)}</TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {formatAngka(r.sold, desimal)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              );
+            }}
           </IsiKartu>
         )}
       </CardContent>

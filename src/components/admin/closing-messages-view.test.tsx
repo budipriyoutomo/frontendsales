@@ -3,8 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { server } from "@/test/msw/server";
-import { renderWithQuery } from "@/test/render";
+import { renderDenganNamaOutlet, renderWithQuery } from "@/test/render";
 import { ClosingMessagesView } from "@/components/admin/closing-messages-view";
+import { dateKeTanggal } from "@/lib/filter";
 
 const REPORT_ID = "6f1c2a9e-3b4d-4e5f-8a7b-9c0d1e2f3a4b";
 
@@ -114,9 +115,7 @@ describe("ClosingMessagesView — daftar", () => {
 
     const baru = screen.getByText("pesan-1").closest("tr")!;
     expect(within(baru).getByText("Baru")).toBeVisible();
-    expect(
-      within(baru).getByText("outlet belum terdaftar di api_keys"),
-    ).toBeVisible();
+    expect(within(baru).getByText("Outlet belum punya API key")).toBeVisible();
     expect(within(baru).getByText("12")).toBeVisible();
   });
 
@@ -158,10 +157,69 @@ describe("ClosingMessagesView — daftar", () => {
     await user.type(screen.getByLabelText(/cari/i), "STTSM");
     await waitFor(() => expect(permintaanTerakhir().get("q")).toBe("STTSM"));
 
-    await user.type(screen.getByLabelText(/diterima dari/i), "2026-10-02");
-    await waitFor(() =>
-      expect(permintaanTerakhir().get("start_date")).toBe("2026-10-02"),
+    // Picker menampilkan bulan ini dan bulan lalu; kemarin & hari ini selalu
+    // terlihat, apa pun tanggal test dijalankan.
+    const hariIni = new Date();
+    const kemarin = new Date(
+      hariIni.getFullYear(),
+      hariIni.getMonth(),
+      hariIni.getDate() - 1,
     );
+    const label = (d: Date) =>
+      new RegExp(
+        ", " +
+          d.toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          }),
+      );
+
+    await user.click(screen.getByLabelText(/diterima/i));
+    await user.click(
+      screen.getAllByRole("button", { name: label(kemarin) })[0],
+    );
+    await user.click(
+      screen.getAllByRole("button", { name: label(hariIni) })[0],
+    );
+
+    await waitFor(() =>
+      expect(permintaanTerakhir().get("start_date")).toBe(
+        dateKeTanggal(kemarin),
+      ),
+    );
+    expect(permintaanTerakhir().get("end_date")).toBe(dateKeTanggal(hariIni));
+  });
+
+  it("tanggal terima tampil format id-ID dan bisa dikosongkan (UI-07)", async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<ClosingMessagesView />);
+    await screen.findByText("pesan-3");
+
+    const pemicu = screen.getByLabelText(/diterima/i);
+    expect(pemicu).toHaveTextContent("Semua tanggal");
+
+    await user.click(pemicu);
+    // Satu tanggal diklik dua kali = rentang sehari. Dicari ulang setiap
+    // kali karena kalender merender ulang tombolnya setelah klik pertama.
+    const hariIni = new RegExp(
+      ", " +
+        new Date().toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        }),
+    );
+    await user.click(screen.getAllByRole("button", { name: hariIni })[0]);
+    await user.click(screen.getAllByRole("button", { name: hariIni })[0]);
+    expect(pemicu).not.toHaveTextContent("Semua tanggal");
+
+    await user.click(pemicu);
+    await user.click(screen.getByRole("button", { name: "Semua tanggal" }));
+    await waitFor(() =>
+      expect(permintaanTerakhir().has("start_date")).toBe(false),
+    );
+    expect(pemicu).toHaveTextContent("Semua tanggal");
   });
 
   it("kosong menjelaskan bahwa consumer belum menerima pesan", async () => {
@@ -231,5 +289,14 @@ describe("ClosingMessagesView — detail", () => {
     expect(
       await within(dialog).findByText("bukan json", { selector: "pre" }),
     ).toBeVisible();
+  });
+});
+
+describe("ClosingMessagesView — nama outlet (UI-08)", () => {
+  it("kolom outlet menampilkan nama dan kode", async () => {
+    renderDenganNamaOutlet(<ClosingMessagesView />, { STTSM: "Sentul" });
+
+    const sel = (await screen.findAllByText("Sentul"))[0].closest("td")!;
+    expect(within(sel).getByText("STTSM")).toBeInTheDocument();
   });
 });

@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import { PATHNAME_HEADER } from "@/proxy";
 
 export const metadata: Metadata = {
-  title: "Product Group — Maharasa Sync",
+  title: "Grup Produk — Maharasa Sync",
 };
 
 export default async function ProductGroupPage() {

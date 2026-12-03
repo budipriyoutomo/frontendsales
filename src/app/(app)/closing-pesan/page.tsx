@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import { PATHNAME_HEADER } from "@/proxy";
 
 export const metadata: Metadata = {
-  title: "Pesan RabbitMQ — Maharasa Sync",
+  title: "Pesan Closing Masuk — Maharasa Sync",
 };
 
 export default async function ClosingPesanPage() {

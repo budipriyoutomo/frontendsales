@@ -18,6 +18,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -315,7 +316,7 @@ export function ClosingMenuMappingDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             Mapping —{" "}
@@ -324,21 +325,21 @@ export function ClosingMenuMappingDialog({
               : "menu"}
           </DialogTitle>
           <DialogDescription>
-            Pengali = berapa unit produk POS untuk 1 porsi menu ini. Di laporan
-            perbandingan, (terjual + adjustment + kompensasi) × pengali dijumlah
-            dengan menu lain yang dipetakan ke produk yang sama.
+            Petakan menu ini ke produk POS, lalu pilih warna piringnya.
           </DialogDescription>
         </DialogHeader>
 
         {detail.isPending ? (
           <KartuSkeleton baris={3} />
         ) : (
+          // Urutan mengikuti tugas (UI-12): produk POS dulu, warna piring,
+          // lalu "tidak ada di POS" sebagai aksi sekunder di footer.
           <div className="max-h-[70vh] space-y-6 overflow-y-auto">
-            <section
-              aria-label="Status di POS"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2"
-            >
-              {tidakAdaDiPos ? (
+            {tidakAdaDiPos ? (
+              <section
+                aria-label="Status di POS"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2"
+              >
                 <div className="text-sm">
                   <div className="font-medium">Tidak ada di POS</div>
                   <div className="text-muted-foreground">
@@ -351,24 +352,213 @@ export function ClosingMenuMappingDialog({
                       : ""}
                   </div>
                 </div>
-              ) : (
-                <div className="text-muted-foreground text-sm">
-                  Menu Colorplate ini memang tidak dijual di POS? Tandai supaya
-                  tidak memblokir kirim ke API.
-                </div>
-              )}
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={tandai.isPending}
-                onClick={() =>
-                  tidakAdaDiPos
-                    ? tandai.mutate({ not_in_pos: false })
-                    : mintaTandai()
-                }
-              >
-                {tidakAdaDiPos ? "Lepas tanda" : "Tandai tidak ada di POS"}
-              </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={tandai.isPending}
+                  onClick={() => tandai.mutate({ not_in_pos: false })}
+                >
+                  Lepas tanda
+                </Button>
+              </section>
+            ) : null}
+
+            <section aria-labelledby="judul-produk-pos" className="space-y-3">
+              <div>
+                <h3 id="judul-produk-pos" className="text-sm font-medium">
+                  Produk POS
+                </h3>
+                <p
+                  id="penjelasan-pengali"
+                  className="text-muted-foreground text-sm"
+                >
+                  Pengali (×) = berapa unit produk POS untuk 1 porsi menu ini.
+                  Di laporan perbandingan, (terjual + adjustment + kompensasi) ×
+                  pengali dijumlah dengan menu lain yang dipetakan ke produk
+                  yang sama.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="cari-produk-pos">Cari produk POS</Label>
+                <Input
+                  id="cari-produk-pos"
+                  value={cari}
+                  onChange={(e) => setCari(e.target.value)}
+                  placeholder="Nama menu POS atau ProductID"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                {cariTerkirim === "" ? null : kandidat.isPending ? (
+                  <KartuSkeleton baris={3} />
+                ) : kandidat.isError ? (
+                  <p role="alert" className="text-destructive text-sm">
+                    {pesanGagal(kandidat.error, "Pencarian gagal.")}
+                  </p>
+                ) : kandidat.data.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">
+                    Tidak ada produk di data penjualan yang cocok.
+                  </p>
+                ) : (
+                  <ul
+                    className="divide-y rounded-md border"
+                    aria-label="Hasil pencarian produk POS"
+                  >
+                    {kandidat.data.map((c) => {
+                      const terdaftar = sudahDipetakan.has(c.product_id);
+                      const nilai = pengaliBaru[c.product_id] ?? "1";
+                      const idInput = `pengali-baru-${c.product_id}`;
+                      const sibuk =
+                        tambah.isPending &&
+                        tambah.variables?.product_id === c.product_id;
+                      return (
+                        <li
+                          key={`${c.product_id}-${c.product_group}-${c.product_name}`}
+                          className="flex flex-wrap items-center justify-between gap-3 px-3 py-2"
+                        >
+                          <div>
+                            <div className="font-medium">
+                              {c.product_name?.trim() || "—"}
+                            </div>
+                            <div className="text-muted-foreground font-mono text-xs">
+                              {c.product_id} · {c.product_group ?? "—"} ·{" "}
+                              {c.outlet_codes?.join(", ") || "—"}
+                            </div>
+                          </div>
+                          {terdaftar ? (
+                            <span className="text-muted-foreground text-sm">
+                              Sudah dipetakan
+                            </span>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <Label htmlFor={idInput} className="sr-only">
+                                Pengali produk {c.product_id}
+                              </Label>
+                              <span
+                                aria-hidden
+                                className="text-muted-foreground"
+                              >
+                                ×
+                              </span>
+                              <Input
+                                id={idInput}
+                                type="number"
+                                inputMode="numeric"
+                                min={1}
+                                max={MULTIPLIER_MAKS}
+                                aria-describedby="penjelasan-pengali"
+                                className="w-20"
+                                value={nilai}
+                                onChange={(e) =>
+                                  setPengaliBaru((v) => ({
+                                    ...v,
+                                    [c.product_id]: e.target.value,
+                                  }))
+                                }
+                              />
+                              <Button
+                                size="sm"
+                                disabled={!multiplierValid(nilai) || sibuk}
+                                onClick={() =>
+                                  mintaTambah(c.product_id, Number(nilai))
+                                }
+                              >
+                                Tambahkan
+                              </Button>
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+              <div className="space-y-2">
+                <h4 className="text-sm font-medium">ProductID terpetakan</h4>
+                {produk.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">
+                    {tidakAdaDiPos
+                      ? "Tidak ada — menu ini ditandai tidak ada di POS."
+                      : "Belum ada. Cari produk POS di atas lalu tambahkan."}
+                  </p>
+                ) : (
+                  <ul className="divide-y rounded-md border">
+                    {produk.map((p) => {
+                      const nilai = ubahan[p.id] ?? String(p.multiplier);
+                      const berubah = nilai !== String(p.multiplier);
+                      const sibuk =
+                        ubah.isPending && ubah.variables?.id === p.id;
+                      const idInput = `pengali-${p.id}`;
+                      return (
+                        <li
+                          key={p.id}
+                          className="flex flex-wrap items-center justify-between gap-3 px-3 py-2"
+                        >
+                          <div
+                            className={
+                              p.is_active ? undefined : "text-muted-foreground"
+                            }
+                          >
+                            <div className="font-medium">
+                              {p.product_name?.trim() || "—"}
+                            </div>
+                            <div className="font-mono text-xs">
+                              ProductID {p.product_id}
+                              {p.is_active ? "" : " · nonaktif"}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Label htmlFor={idInput} className="sr-only">
+                              Pengali produk {p.product_id}
+                            </Label>
+                            <span aria-hidden className="text-muted-foreground">
+                              ×
+                            </span>
+                            <Input
+                              id={idInput}
+                              type="number"
+                              inputMode="numeric"
+                              min={1}
+                              max={MULTIPLIER_MAKS}
+                              aria-describedby="penjelasan-pengali"
+                              className="w-20"
+                              value={nilai}
+                              onChange={(e) =>
+                                setUbahan((u) => ({
+                                  ...u,
+                                  [p.id]: e.target.value,
+                                }))
+                              }
+                            />
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={
+                                !berubah || !multiplierValid(nilai) || sibuk
+                              }
+                              onClick={() =>
+                                ubah.mutate({
+                                  id: p.id,
+                                  body: { multiplier: Number(nilai) },
+                                })
+                              }
+                            >
+                              Simpan
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={sibuk}
+                              onClick={() => mintaUbahAktif(p)}
+                            >
+                              {p.is_active ? "Nonaktifkan" : "Aktifkan"}
+                            </Button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
             </section>
 
             <section
@@ -425,185 +615,25 @@ export function ClosingMenuMappingDialog({
                 </SelectContent>
               </Select>
             </section>
-
-            <section className="space-y-2">
-              <h3 className="text-sm font-medium">ProductID terpetakan</h3>
-              {produk.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
-                  {tidakAdaDiPos
-                    ? "Tidak ada — menu ini ditandai tidak ada di POS."
-                    : "Belum ada. Cari produk POS di bawah lalu tambahkan."}
-                </p>
-              ) : (
-                <ul className="divide-y rounded-md border">
-                  {produk.map((p) => {
-                    const nilai = ubahan[p.id] ?? String(p.multiplier);
-                    const berubah = nilai !== String(p.multiplier);
-                    const sibuk = ubah.isPending && ubah.variables?.id === p.id;
-                    const idInput = `pengali-${p.id}`;
-                    return (
-                      <li
-                        key={p.id}
-                        className="flex flex-wrap items-center justify-between gap-3 px-3 py-2"
-                      >
-                        <div
-                          className={
-                            p.is_active ? undefined : "text-muted-foreground"
-                          }
-                        >
-                          <div className="font-medium">
-                            {p.product_name?.trim() || "—"}
-                          </div>
-                          <div className="font-mono text-xs">
-                            ProductID {p.product_id}
-                            {p.is_active ? "" : " · nonaktif"}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Label htmlFor={idInput} className="sr-only">
-                            Pengali produk {p.product_id}
-                          </Label>
-                          <span aria-hidden className="text-muted-foreground">
-                            ×
-                          </span>
-                          <Input
-                            id={idInput}
-                            type="number"
-                            inputMode="numeric"
-                            min={1}
-                            max={MULTIPLIER_MAKS}
-                            className="w-20"
-                            value={nilai}
-                            onChange={(e) =>
-                              setUbahan((u) => ({
-                                ...u,
-                                [p.id]: e.target.value,
-                              }))
-                            }
-                          />
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={
-                              !berubah || !multiplierValid(nilai) || sibuk
-                            }
-                            onClick={() =>
-                              ubah.mutate({
-                                id: p.id,
-                                body: { multiplier: Number(nilai) },
-                              })
-                            }
-                          >
-                            Simpan
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={sibuk}
-                            onClick={() => mintaUbahAktif(p)}
-                          >
-                            {p.is_active ? "Nonaktifkan" : "Aktifkan"}
-                          </Button>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-
-            <section className="space-y-2">
-              <Label htmlFor="cari-produk-pos">Cari produk POS</Label>
-              <Input
-                id="cari-produk-pos"
-                value={cari}
-                onChange={(e) => setCari(e.target.value)}
-                placeholder="Nama menu POS atau ProductID"
-                autoComplete="off"
-                spellCheck={false}
-              />
-              {cariTerkirim === "" ? null : kandidat.isPending ? (
-                <KartuSkeleton baris={3} />
-              ) : kandidat.isError ? (
-                <p role="alert" className="text-destructive text-sm">
-                  {pesanGagal(kandidat.error, "Pencarian gagal.")}
-                </p>
-              ) : kandidat.data.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
-                  Tidak ada produk di data penjualan yang cocok.
-                </p>
-              ) : (
-                <ul
-                  className="divide-y rounded-md border"
-                  aria-label="Hasil pencarian produk POS"
-                >
-                  {kandidat.data.map((c) => {
-                    const terdaftar = sudahDipetakan.has(c.product_id);
-                    const nilai = pengaliBaru[c.product_id] ?? "1";
-                    const idInput = `pengali-baru-${c.product_id}`;
-                    const sibuk =
-                      tambah.isPending &&
-                      tambah.variables?.product_id === c.product_id;
-                    return (
-                      <li
-                        key={`${c.product_id}-${c.product_group}-${c.product_name}`}
-                        className="flex flex-wrap items-center justify-between gap-3 px-3 py-2"
-                      >
-                        <div>
-                          <div className="font-medium">
-                            {c.product_name?.trim() || "—"}
-                          </div>
-                          <div className="text-muted-foreground font-mono text-xs">
-                            {c.product_id} · {c.product_group ?? "—"} ·{" "}
-                            {c.outlet_codes?.join(", ") || "—"}
-                          </div>
-                        </div>
-                        {terdaftar ? (
-                          <span className="text-muted-foreground text-sm">
-                            Sudah dipetakan
-                          </span>
-                        ) : (
-                          <div className="flex items-center gap-2">
-                            <Label htmlFor={idInput} className="sr-only">
-                              Pengali produk {c.product_id}
-                            </Label>
-                            <span aria-hidden className="text-muted-foreground">
-                              ×
-                            </span>
-                            <Input
-                              id={idInput}
-                              type="number"
-                              inputMode="numeric"
-                              min={1}
-                              max={MULTIPLIER_MAKS}
-                              className="w-20"
-                              value={nilai}
-                              onChange={(e) =>
-                                setPengaliBaru((v) => ({
-                                  ...v,
-                                  [c.product_id]: e.target.value,
-                                }))
-                              }
-                            />
-                            <Button
-                              size="sm"
-                              disabled={!multiplierValid(nilai) || sibuk}
-                              onClick={() =>
-                                mintaTambah(c.product_id, Number(nilai))
-                              }
-                            >
-                              Tambahkan
-                            </Button>
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
           </div>
         )}
+
+        {!detail.isPending && !tidakAdaDiPos ? (
+          <DialogFooter className="items-center sm:justify-between">
+            <p className="text-muted-foreground text-sm">
+              Menu ini memang tidak dijual di POS? Tandai supaya tidak memblokir
+              kirim ke API.
+            </p>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={tandai.isPending}
+              onClick={mintaTandai}
+            >
+              Tandai tidak ada di POS
+            </Button>
+          </DialogFooter>
+        ) : null}
       </DialogContent>
 
       <AlertDialog

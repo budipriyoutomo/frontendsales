@@ -150,3 +150,21 @@ describe("LoginForm — validasi dasar", () => {
     expect(push).not.toHaveBeenCalled();
   });
 });
+
+describe("LoginForm — tampilkan kata sandi (UI-23)", () => {
+  it("tombol mata mengganti tipe field dan menandai keadaannya", async () => {
+    render(<LoginForm />);
+    const user = userEvent.setup();
+    const field = screen.getByLabelText(/kata sandi/i);
+    const tombol = screen.getByRole("button", {
+      name: /tampilkan kata sandi/i,
+    });
+
+    expect(field).toHaveAttribute("type", "password");
+    expect(tombol).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(tombol);
+    expect(field).toHaveAttribute("type", "text");
+    expect(tombol).toHaveAttribute("aria-pressed", "true");
+  });
+});
