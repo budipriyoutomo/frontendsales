@@ -196,7 +196,7 @@ export function useClosingExport(id: number | null) {
   });
 }
 
-function useSegarkanKiriman() {
+export function useSegarkanKiriman() {
   const qc = useQueryClient();
   return () =>
     Promise.all([

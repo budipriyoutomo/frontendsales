@@ -153,3 +153,14 @@ const PERINGATAN: Record<string, string> = {
 export function teksPeringatan(w: string): string {
   return PERINGATAN[w] ?? w;
 }
+
+/**
+ * Rekap yang ikut "Kirim semua": tombol Kirim-nya aktif (`can_send` — tanpa
+ * blokir dan tidak sedang dikirim) dan isinya belum ada di API tujuan.
+ * `terkirim` dilewati: isinya sama dengan kiriman terakhir yang sampai.
+ */
+export function siapKirimMassal<
+  T extends { can_send: boolean; status: string },
+>(baris: readonly T[]): T[] {
+  return baris.filter((p) => p.can_send && p.status !== "terkirim");
+}

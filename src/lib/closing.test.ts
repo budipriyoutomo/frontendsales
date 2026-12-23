@@ -9,6 +9,7 @@ import {
   formatSelisih,
   totalBaris,
   teksPeringatan,
+  siapKirimMassal,
 } from "@/lib/closing";
 import type { ClosingComparisonRow } from "@/types/domain";
 
@@ -168,5 +169,19 @@ describe("teksPeringatan (UI-16)", () => {
     expect(teksPeringatan("compensation negatif: 2 menu")).toBe(
       "compensation negatif: 2 menu",
     );
+  });
+});
+
+describe("siapKirimMassal", () => {
+  it("hanya yang bisa dikirim dan belum terkirim dengan isi yang sama", () => {
+    const baris = [
+      { id: 1, can_send: true, status: "belum_dikirim" },
+      { id: 2, can_send: true, status: "perlu_kirim_ulang" },
+      { id: 3, can_send: true, status: "terkirim" },
+      { id: 4, can_send: false, status: "belum_dikirim" },
+      { id: 5, can_send: false, status: "perlu_kirim_ulang" },
+    ];
+
+    expect(siapKirimMassal(baris).map((p) => p.id)).toEqual([1, 2]);
   });
 });

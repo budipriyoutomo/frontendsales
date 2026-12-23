@@ -690,3 +690,104 @@ describe("ClosingExportPanel", () => {
     await waitFor(() => expect(ulangi).toEqual([3]));
   });
 });
+
+describe("ClosingExportPanel — kirim semua yang siap", () => {
+  it("hanya rekap tanpa masalah yang belum terkirim, berurutan dari tanggal lama", async () => {
+    const user = userEvent.setup();
+    await tampil();
+
+    // STATUS: 04 belum dikirim, 03 perlu kirim ulang, 02 diblokir, 01 terkirim.
+    await user.click(
+      screen.getByRole("button", { name: "Kirim semua yang siap (2)" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const daftar = within(dialog).getByRole("list", {
+      name: "Rekap yang akan dikirim",
+    });
+    expect(within(daftar).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(daftar).getByText(/kirim ulang/)).toBeInTheDocument();
+
+    const sebelum = permintaanStatus.length;
+    await user.click(
+      within(dialog).getByRole("button", { name: "Kirim 2 rekap" }),
+    );
+
+    expect(
+      await within(dialog).findByText(/Selesai: 2 terkirim\./),
+    ).toBeInTheDocument();
+    expect(bodyKirim).toEqual([
+      { outlet_code: "STTSM", production_date: "2026-10-03" },
+      { outlet_code: "STTSM", production_date: "2026-10-04" },
+    ]);
+    // Status dimuat ulang sekali di akhir.
+    await waitFor(() => expect(permintaanStatus.length).toBe(sebelum + 1));
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("satu gagal tidak menghentikan yang lain; alasannya ditampilkan", async () => {
+    let ke = 0;
+    hasilKirim = () => {
+      ke += 1;
+      return ke === 1
+        ? HttpResponse.json(
+            {
+              success: true,
+              data: {
+                ...kiriman(9, {
+                  status: "gagal",
+                  http_status: 503,
+                  error: "HTTP 503",
+                  attempts: 3,
+                }),
+                payload: {},
+                response_body: "maintenance",
+              },
+            },
+            { status: 201 },
+          )
+        : HttpResponse.json(
+            { detail: { message: "Rekap berubah, ada menu belum dipetakan" } },
+            { status: 422 },
+          );
+    };
+    const user = userEvent.setup();
+    await tampil();
+
+    await user.click(
+      screen.getByRole("button", { name: "Kirim semua yang siap (2)" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Kirim 2 rekap" }),
+    );
+
+    expect(
+      await within(dialog).findByText(/Selesai: 0 terkirim, 2 gagal\./),
+    ).toBeInTheDocument();
+    const hasil = within(dialog).getByRole("list", { name: "Hasil kiriman" });
+    expect(within(hasil).getByText(/Gagal: HTTP 503/)).toBeInTheDocument();
+    expect(
+      within(hasil).getByText(/ada menu belum dipetakan/),
+    ).toBeInTheDocument();
+    expect(bodyKirim).toHaveLength(2);
+  });
+
+  it("tanpa rekap siap, tombolnya nonaktif", async () => {
+    server.use(
+      http.get("/api/closing-exports/status", () =>
+        HttpResponse.json({
+          success: true,
+          data: [
+            pasangan("2026-10-01", { status: "terkirim" }),
+            pasangan("2026-10-02", { can_send: false }),
+          ],
+        }),
+      ),
+    );
+    await tampil();
+
+    expect(
+      screen.getByRole("button", { name: "Kirim semua yang siap (0)" }),
+    ).toBeDisabled();
+  });
+});

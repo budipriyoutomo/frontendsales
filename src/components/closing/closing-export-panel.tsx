@@ -31,6 +31,10 @@ import {
   StatusLogKirimBadge,
 } from "@/components/closing/closing-status-badge";
 import { ClosingExportDetailDialog } from "@/components/closing/closing-export-detail-dialog";
+import {
+  KirimMassalDialog,
+  pesanGagalKirim,
+} from "@/components/closing/kirim-massal-dialog";
 import { CaraKerja } from "@/components/layout/page-header";
 import { Paginasi } from "@/components/layout/paginasi";
 import { usePaginasiKlien } from "@/hooks/use-paginasi-klien";
@@ -41,8 +45,11 @@ import {
   useKirimClosing,
   useUlangiKirimClosing,
 } from "@/hooks/use-closing";
-import { ApiError } from "@/lib/api/client";
-import { bisaDiulang, ditolakSequenceUsang } from "@/lib/closing";
+import {
+  bisaDiulang,
+  ditolakSequenceUsang,
+  siapKirimMassal,
+} from "@/lib/closing";
 import type { Filter } from "@/lib/filter";
 import {
   formatAngka,
@@ -56,15 +63,6 @@ import type {
   ClosingExportStatus,
   ClosingExportSummary,
 } from "@/types/domain";
-
-/** Pesan error mutation; 422 blokir membawa `detail.message`. */
-function pesanGagal(error: unknown) {
-  if (error instanceof ApiError && error.status === 422) {
-    const detail = error.detail as { message?: unknown } | undefined;
-    if (detail && typeof detail.message === "string") return detail.message;
-  }
-  return error instanceof Error ? error.message : "Gagal mengirim rekap.";
-}
 
 /** Hasil kiriman: 201 dari backend belum tentu sampai di API tujuan. */
 function umumkanHasil(log: ClosingExportDetail) {
@@ -97,6 +95,7 @@ export function ClosingExportPanel({ filter }: { filter: Filter }) {
     null,
   );
   const [detailId, setDetailId] = useState<number | null>(null);
+  const [massalBuka, setMassalBuka] = useState(false);
   const status = useClosingExportStatus(filter);
   const kirim = useKirimClosing();
   const ulangi = useUlangiKirimClosing();
@@ -109,7 +108,7 @@ export function ClosingExportPanel({ filter }: { filter: Filter }) {
           setKonfirmasi(null);
           umumkanHasil(log);
         },
-        onError: (error) => toast.error(pesanGagal(error)),
+        onError: (error) => toast.error(pesanGagalKirim(error)),
       },
     );
   }
@@ -117,11 +116,13 @@ export function ClosingExportPanel({ filter }: { filter: Filter }) {
   function jalankanUlangi(id: number) {
     ulangi.mutate(id, {
       onSuccess: umumkanHasil,
-      onError: (error) => toast.error(pesanGagal(error)),
+      onError: (error) => toast.error(pesanGagalKirim(error)),
     });
   }
 
   const baris = status.data ?? [];
+  // Semua halaman, bukan hanya yang tampil — paginasinya di klien.
+  const siapKirim = siapKirimMassal(baris);
   const paginasi = usePaginasiKlien(baris, {
     kunciReset: JSON.stringify(filter),
   });
@@ -173,7 +174,20 @@ export function ClosingExportPanel({ filter }: { filter: Filter }) {
               keterangan="Tidak ada closing — atau penjualan untuk brand yang tidak wajib closing — pada rentang tanggal produksi ini."
             />
           ) : (
-            <div>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-muted-foreground text-sm">
+                  {siapKirim.length
+                    ? `${formatAngka(siapKirim.length)} rekap siap dikirim (tanpa masalah, belum terkirim atau berubah).`
+                    : "Tidak ada rekap yang siap dikirim."}
+                </p>
+                <Button
+                  disabled={siapKirim.length === 0 || status.isFetching}
+                  onClick={() => setMassalBuka(true)}
+                >
+                  Kirim semua yang siap ({formatAngka(siapKirim.length)})
+                </Button>
+              </div>
               <div
                 className={cn(
                   "overflow-x-auto",
@@ -279,6 +293,12 @@ export function ClosingExportPanel({ filter }: { filter: Filter }) {
         sedangProses={kirim.isPending}
         onBatal={() => setKonfirmasi(null)}
         onKirim={jalankanKirim}
+      />
+
+      <KirimMassalDialog
+        daftar={siapKirim}
+        open={massalBuka}
+        onClose={() => setMassalBuka(false)}
       />
 
       <ClosingExportDetailDialog
