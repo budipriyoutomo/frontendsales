@@ -400,6 +400,56 @@ describe("ClosingExportPanel", () => {
     ).toBeInTheDocument();
   });
 
+  it("pembayaran tidak sama + produk belum master: diberi penyebabnya", async () => {
+    server.use(
+      http.get("/api/closing-exports/status", () =>
+        HttpResponse.json({
+          success: true,
+          data: [
+            pasangan("2026-10-04", {
+              can_send: false,
+              produk_belum_master: [
+                { product_id: 314091, product_name: "99K Berdua P3" },
+              ],
+              pembayaran_tidak_sama: [
+                {
+                  visit_purpose_name: "SALEMODE 1",
+                  grand_total: 24193394,
+                  payment_total: 24391394,
+                },
+              ],
+            }),
+            pasangan("2026-10-03", {
+              can_send: false,
+              pembayaran_tidak_sama: [
+                {
+                  visit_purpose_name: "SALEMODE 2",
+                  grand_total: 33000,
+                  payment_total: 32000,
+                },
+              ],
+            }),
+          ],
+        }),
+      ),
+    );
+    await tampil();
+
+    const baris = barisTanggal(/4 Okt/);
+    expect(
+      within(baris).getByText(/selisih Rp\s?198\.000/i),
+    ).toBeInTheDocument();
+    expect(
+      within(baris).getByText(
+        /produk POS yang belum punya master tidak ikut dihitung/i,
+      ),
+    ).toBeInTheDocument();
+    // Tanpa produk belum master, penyebab itu tidak disebut.
+    expect(
+      within(barisTanggal(/3 Okt/)).queryByText(/belum punya master/i),
+    ).not.toBeInTheDocument();
+  });
+
   it("kirim lewat dialog konfirmasi, lalu status dimuat ulang", async () => {
     const user = userEvent.setup();
     await tampil();

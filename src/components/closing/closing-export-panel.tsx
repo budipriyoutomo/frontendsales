@@ -406,9 +406,19 @@ function AlasanBlokir({ pasangan }: { pasangan: ClosingExportStatus }) {
       {pembayaranTidakSama.map((x) => (
         <p key={`bayar-${x.visit_purpose_name}`}>
           Pembayaran {x.visit_purpose_name} {formatRupiah(x.payment_total)},
-          tidak sama dengan grand total {formatRupiah(x.grand_total)}
+          tidak sama dengan grand total {formatRupiah(x.grand_total)} (selisih{" "}
+          {formatRupiah(Math.abs(x.payment_total - x.grand_total))})
         </p>
       ))}
+      {pembayaranTidakSama.length > 0 && tanpaMaster.length > 0 ? (
+        // Baris POS tanpa master dilewati saat menyusun subtotal, padahal
+        // uangnya tetap ada di pembayaran — selisihnya hampir pasti dari sini.
+        <p>
+          Selisih ini kemungkinan karena produk POS yang belum punya master
+          tidak ikut dihitung di grand total. Lengkapi master produk dulu —
+          pesan ini hilang sendiri kalau memang itu penyebabnya.
+        </p>
+      ) : null}
     </div>
   );
 }

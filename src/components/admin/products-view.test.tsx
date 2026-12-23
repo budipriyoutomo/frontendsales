@@ -306,7 +306,75 @@ describe("ProductsView — Product Code sama dengan ProductID", () => {
       .click(screen.getByLabelText("Hanya Product Code = ProductID"));
 
     expect(await screen.findByText("Tidak ada yang cocok")).toBeVisible();
-    expect(screen.getByText(/matikan filter/)).toBeVisible();
+    expect(screen.getByText(/longgarkan filter/)).toBeVisible();
+  });
+});
+
+describe("ProductsView — filter brand, status, mapping POS", () => {
+  async function pilih(label: string, opsi: string) {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("combobox", { name: label }));
+    await user.click(await screen.findByRole("option", { name: opsi }));
+  }
+
+  it("brand dipilih dari daftar brand dan dikirim sebagai brand_id", async () => {
+    renderWithQuery(<ProductsView />);
+    await screen.findByText("Red Plate");
+
+    await pilih("Brand", "Maharasa (MHR)");
+
+    await waitFor(() =>
+      expect(permintaanDaftar.at(-1)!.get("brand_id")).toBe("1"),
+    );
+    expect(permintaanDaftar.at(-1)!.get("offset")).toBe("0");
+  });
+
+  it("status dan mapping dikirim sebagai boolean", async () => {
+    renderWithQuery(<ProductsView />);
+    await screen.findByText("Red Plate");
+
+    await pilih("Status", "Nonaktif");
+    await waitFor(() =>
+      expect(permintaanDaftar.at(-1)!.get("is_active")).toBe("false"),
+    );
+
+    await pilih("Mapping POS", "Belum dipetakan");
+    await waitFor(() =>
+      expect(permintaanDaftar.at(-1)!.get("mapped")).toBe("false"),
+    );
+    expect(permintaanDaftar.at(-1)!.get("is_active")).toBe("false");
+  });
+
+  it("tanpa filter tidak mengirim parameter filter", async () => {
+    renderWithQuery(<ProductsView />);
+    await screen.findByText("Red Plate");
+
+    const params = permintaanDaftar.at(-1)!;
+    for (const k of ["brand_id", "is_active", "mapped", "same_code", "q"]) {
+      expect(params.has(k)).toBe(false);
+    }
+    expect(
+      screen.queryByRole("button", { name: "Reset filter" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("reset filter mengembalikan semua filter", async () => {
+    renderWithQuery(<ProductsView />);
+    const user = userEvent.setup();
+    await screen.findByText("Red Plate");
+
+    await pilih("Status", "Aktif");
+    await user.click(screen.getByLabelText("Hanya Product Code = ProductID"));
+    await user.click(screen.getByRole("button", { name: "Reset filter" }));
+
+    await waitFor(() => {
+      const params = permintaanDaftar.at(-1)!;
+      expect(params.has("is_active")).toBe(false);
+      expect(params.has("same_code")).toBe(false);
+    });
+    expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent(
+      "Semua status",
+    );
   });
 });
 
@@ -339,11 +407,14 @@ describe("ProductsView — export CSV", () => {
       expect(permintaanDaftar.at(-1)!.get("q")).toBe("plate"),
     );
     await user.click(screen.getByLabelText("Hanya Product Code = ProductID"));
+    await user.click(screen.getByRole("combobox", { name: "Status" }));
+    await user.click(await screen.findByRole("option", { name: "Aktif" }));
     await user.click(screen.getByRole("button", { name: "Ekspor CSV" }));
 
     await waitFor(() => expect(unduh).toHaveBeenCalledTimes(1));
     expect(permintaanEkspor.at(-1)!.get("q")).toBe("plate");
     expect(permintaanEkspor.at(-1)!.get("same_code")).toBe("true");
+    expect(permintaanEkspor.at(-1)!.get("is_active")).toBe("true");
     expect(permintaanEkspor.at(-1)!.has("limit")).toBe(false);
     expect(toastSuccess).toHaveBeenCalled();
   });

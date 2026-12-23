@@ -63,6 +63,26 @@ import type { Brand, Product } from "@/types/domain";
 /** Sama dengan default backend; maksimumnya 200. */
 const LIMIT_PRODUK = 50;
 
+/** Nilai Select untuk "tidak menyaring" — Radix tidak menerima value "". */
+const SEMUA = "__semua__";
+
+/** Pilihan filter tiga keadaan → parameter boolean backend. */
+const PILIHAN_STATUS = [
+  { value: SEMUA, label: "Semua status" },
+  { value: "true", label: "Aktif" },
+  { value: "false", label: "Nonaktif" },
+] as const;
+
+const PILIHAN_MAPPING = [
+  { value: SEMUA, label: "Semua" },
+  { value: "true", label: "Sudah dipetakan" },
+  { value: "false", label: "Belum dipetakan" },
+] as const;
+
+function keParam(nilai: string): string | undefined {
+  return nilai === SEMUA ? undefined : nilai;
+}
+
 /** Wajib: ProductID, Product Code, nama, brand. Sisanya opsional. */
 type IsiForm = {
   code: string;
@@ -178,16 +198,44 @@ export function ProductsView() {
   const [mappingId, setMappingId] = useState<number | null>(null);
   const [imporBuka, setImporBuka] = useState(false);
   const [kodeSama, setKodeSama] = useState(false);
+  const [brand, setBrand] = useState<string>(SEMUA);
+  const [status, setStatus] = useState<string>(SEMUA);
+  const [mapping, setMapping] = useState<string>(SEMUA);
   const [mengekspor, setMengekspor] = useState(false);
+
+  const brands = useQuery({
+    queryKey: ["brands"],
+    queryFn: ({ signal }) => api.request<Brand[]>("/api/brands", { signal }),
+  });
 
   /** Filter yang sama dipakai daftar dan export. */
   const filter = {
     q: cariTerkirim || undefined,
     same_code: kodeSama || undefined,
+    brand_id: keParam(brand),
+    is_active: keParam(status),
+    mapped: keParam(mapping),
   };
 
+  /** Filter berganti → mulai lagi dari halaman pertama. */
+  function gantiFilter(set: (v: string) => void) {
+    return (v: string) => {
+      set(v);
+      setOffset(0);
+    };
+  }
+
+  function resetFilter() {
+    setCari("");
+    setKodeSama(false);
+    setBrand(SEMUA);
+    setStatus(SEMUA);
+    setMapping(SEMUA);
+    setOffset(0);
+  }
+
   const products = useQuery({
-    queryKey: ["products", "list", cariTerkirim, kodeSama, offset],
+    queryKey: ["products", "list", filter, offset],
     placeholderData: keepPreviousData,
     queryFn: ({ signal }) =>
       api.requestWithMeta<Product[]>("/api/products", {
@@ -220,7 +268,10 @@ export function ProductsView() {
   }
 
   const tampil = products.data?.data ?? [];
-  const adaFilter = Boolean(cariTerkirim) || kodeSama;
+  const adaFilterSelect =
+    kodeSama || brand !== SEMUA || status !== SEMUA || mapping !== SEMUA;
+  const adaFilter = Boolean(cariTerkirim) || adaFilterSelect;
+  const semuaBrand = brands.data ?? [];
 
   return (
     <div className="space-y-6">
@@ -268,6 +319,52 @@ export function ProductsView() {
                 autoComplete="off"
               />
             </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="filter-produk-brand">Brand</Label>
+              <Select value={brand} onValueChange={gantiFilter(setBrand)}>
+                <SelectTrigger id="filter-produk-brand" className="w-52">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={SEMUA}>Semua brand</SelectItem>
+                  {semuaBrand.map((b) => (
+                    <SelectItem key={b.id} value={String(b.id)}>
+                      {b.name} ({b.code}){b.is_active ? "" : " — nonaktif"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="filter-produk-status">Status</Label>
+              <Select value={status} onValueChange={gantiFilter(setStatus)}>
+                <SelectTrigger id="filter-produk-status" className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PILIHAN_STATUS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="filter-produk-mapping">Mapping POS</Label>
+              <Select value={mapping} onValueChange={gantiFilter(setMapping)}>
+                <SelectTrigger id="filter-produk-mapping" className="w-44">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PILIHAN_MAPPING.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="flex h-9 items-center gap-2">
               <Switch
                 id="produk-kode-sama"
@@ -281,6 +378,11 @@ export function ProductsView() {
                 Hanya Product Code = ProductID
               </Label>
             </div>
+            {adaFilter || cari ? (
+              <Button variant="ghost" onClick={resetFilter}>
+                Reset filter
+              </Button>
+            ) : null}
           </div>
 
           {products.isPending ? (
@@ -299,8 +401,8 @@ export function ProductsView() {
             <KeadaanKosong
               judul="Tidak ada yang cocok"
               keterangan={
-                kodeSama
-                  ? "Tidak ada produk yang Product Code-nya sama dengan ProductID. Ubah pencarian atau matikan filter."
+                adaFilterSelect
+                  ? "Ubah pencarian atau longgarkan filter."
                   : "Ubah kata pencarian."
               }
             />
