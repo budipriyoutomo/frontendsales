@@ -178,6 +178,8 @@ type AlasanKirim = {
   warna_tidak_lengkap?: readonly unknown[] | null;
   transaksi_tanpa_pembayaran?: number | null;
   pembayaran_tidak_sama?: readonly unknown[] | null;
+  /** Keterangan, bukan masalah tersendiri: tidak pernah memblokir. */
+  warna_beda_qty?: readonly unknown[] | null;
 };
 
 /**
@@ -212,7 +214,11 @@ export function ringkasanMasalahKirim(p: AlasanKirim): string[] {
       `${p.transaksi_tanpa_pembayaran} transaksi belum punya data pembayaran`,
     );
   if (n(p.pembayaran_tidak_sama))
-    hasil.push("Pembayaran tidak sama dengan grand total");
+    hasil.push(
+      n(p.warna_beda_qty)
+        ? `Pembayaran tidak sama dengan grand total (${n(p.warna_beda_qty)} warna piring beda jumlah)`
+        : "Pembayaran tidak sama dengan grand total",
+    );
   return hasil;
 }
 

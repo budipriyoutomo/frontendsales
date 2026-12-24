@@ -251,6 +251,7 @@ describe("Aksesibilitas dasar (8.7)", () => {
               warna_tidak_lengkap: [],
               transaksi_tanpa_pembayaran: 0,
               pembayaran_tidak_sama: [],
+              warna_beda_qty: [],
               last_attempt: kiriman,
               last_sent: { ...kiriman, status: "terkirim", http_status: 201 },
             },

@@ -1532,7 +1532,7 @@ export interface components {
         };
         /**
          * ClosingExportColorMismatch
-         * @description Warna yang hanya terjual di closing (harga tidak diketahui) atau hanya di POS.
+         * @description Jumlah piring satu warna di closing dan di POS yang tidak cocok.
          */
         ClosingExportColorMismatch: {
             /** Platecolor */
@@ -1694,6 +1694,8 @@ export interface components {
             transaksi_tanpa_pembayaran: number;
             /** Pembayaran Tidak Sama */
             pembayaran_tidak_sama: components["schemas"]["ClosingExportPaymentMismatch"][];
+            /** Warna Beda Qty */
+            warna_beda_qty: components["schemas"]["ClosingExportColorMismatch"][];
             last_attempt?: components["schemas"]["ClosingExportSummary"] | null;
             last_sent?: components["schemas"]["ClosingExportSummary"] | null;
         };

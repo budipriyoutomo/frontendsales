@@ -640,6 +640,7 @@ describe("ClosingView — kirim ke API", () => {
               warna_tidak_lengkap: [],
               transaksi_tanpa_pembayaran: 0,
               pembayaran_tidak_sama: [],
+              warna_beda_qty: [],
               last_attempt: null,
               last_sent: null,
             },

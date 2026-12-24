@@ -210,6 +210,20 @@ describe("ringkasanMasalahKirim", () => {
       ringkasanMasalahKirim({ can_send: true, status: "belum_dikirim" }),
     ).toEqual([]);
   });
+
+  it("warna beda jumlah menjelaskan masalah pembayaran, bukan masalah baru", () => {
+    const dasar = {
+      can_send: false,
+      status: "belum_dikirim",
+      warna_beda_qty: [{}, {}],
+    };
+    expect(
+      ringkasanMasalahKirim({ ...dasar, pembayaran_tidak_sama: [{}] }),
+    ).toEqual([
+      "Pembayaran tidak sama dengan grand total (2 warna piring beda jumlah)",
+    ]);
+    expect(ringkasanMasalahKirim(dasar)).toEqual([]);
+  });
 });
 
 describe("kategoriKirim", () => {

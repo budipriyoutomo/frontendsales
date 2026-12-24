@@ -505,6 +505,7 @@ function AlasanBlokir({
     warna_tidak_lengkap: warnaTidakLengkap = [],
     transaksi_tanpa_pembayaran: tanpaPembayaran = 0,
     pembayaran_tidak_sama: pembayaranTidakSama = [],
+    warna_beda_qty: warnaBedaQty = [],
   } = pasangan;
   const soalMenu =
     belum.length + dobel.length + colorplate.length + tanpaWarna.length > 0;
@@ -598,6 +599,22 @@ function AlasanBlokir({
           {formatRupiah(Math.abs(x.payment_total - x.grand_total))})
         </p>
       ))}
+      {warnaBedaQty.length > 0 ? (
+        <>
+          <p>
+            Jumlah piring di closing dapur berbeda dengan POS. Cocokkan dengan
+            outlet; kalau dapur yang salah, kirim revisi closing.
+          </p>
+          <ul className="list-inside list-disc">
+            {warnaBedaQty.map((w) => (
+              <li key={`beda-${w.platecolor}`}>
+                Piring {w.platecolor.trim()}: dapur{" "}
+                {formatAngka(w.colorplate_sold)}, POS {formatAngka(w.pos_qty)}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {pembayaranTidakSama.length > 0 && tanpaMaster.length > 0 ? (
         // Baris POS tanpa master dilewati saat menyusun subtotal, padahal
         // uangnya tetap ada di pembayaran — selisihnya hampir pasti dari sini.

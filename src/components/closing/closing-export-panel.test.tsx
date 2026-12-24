@@ -60,6 +60,7 @@ function pasangan(tanggal: string, lain = {}) {
     warna_tidak_lengkap: [],
     transaksi_tanpa_pembayaran: 0,
     pembayaran_tidak_sama: [],
+    warna_beda_qty: [],
     last_attempt: null,
     last_sent: null,
     ...lain,
@@ -271,6 +272,7 @@ describe("ClosingExportPanel", () => {
       "warna_tidak_lengkap",
       "transaksi_tanpa_pembayaran",
       "pembayaran_tidak_sama",
+      "warna_beda_qty",
     ])
       delete lama[k];
     server.use(
@@ -431,6 +433,36 @@ describe("ClosingExportPanel", () => {
       within(await penyebab(/3 Okt/)).getByText(
         /pembayaran SALEMODE 2 Rp\s?32\.000, tidak sama dengan grand total Rp\s?33\.000/i,
       ),
+    ).toBeInTheDocument();
+  });
+
+  it("pembayaran tidak sama karena jumlah piring: dirinci per warna", async () => {
+    server.use(
+      http.get("/api/closing-exports/status", () =>
+        HttpResponse.json({
+          success: true,
+          data: [
+            pasangan("2026-10-04", {
+              can_send: false,
+              pembayaran_tidak_sama: [
+                {
+                  visit_purpose_name: "SALEMODE 1",
+                  grand_total: 19461158,
+                  payment_total: 19516158,
+                },
+              ],
+              warna_beda_qty: [
+                { platecolor: "Black ", colorplate_sold: 4, pos_qty: 5 },
+              ],
+            }),
+          ],
+        }),
+      ),
+    );
+    await tampil();
+
+    expect(
+      within(await penyebab(/4 Okt/)).getByText("Piring Black: dapur 4, POS 5"),
     ).toBeInTheDocument();
   });
 
