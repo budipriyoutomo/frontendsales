@@ -162,5 +162,68 @@ export function teksPeringatan(w: string): string {
 export function siapKirimMassal<
   T extends { can_send: boolean; status: string },
 >(baris: readonly T[]): T[] {
-  return baris.filter((p) => p.can_send && p.status !== "terkirim");
+  return baris.filter((p) => kategoriKirim(p) === "siap");
+}
+
+/** Field alasan blokir dari `/api/closing-exports/status`; semua opsional (backend lama). */
+type AlasanKirim = {
+  can_send: boolean;
+  status: string;
+  menu_belum_dipetakan?: readonly unknown[] | null;
+  produk_dobel?: readonly unknown[] | null;
+  produk_colorplate_dipetakan?: readonly unknown[] | null;
+  menu_tanpa_warna?: readonly unknown[] | null;
+  produk_belum_master?: readonly unknown[] | null;
+  colorplate_tanpa_closing?: readonly unknown[] | null;
+  warna_tidak_lengkap?: readonly unknown[] | null;
+  transaksi_tanpa_pembayaran?: number | null;
+  pembayaran_tidak_sama?: readonly unknown[] | null;
+};
+
+/**
+ * Ringkasan satu baris per jenis masalah — untuk tabel. Rincian lengkapnya
+ * (nama menu/produk, warna, nominal) ada di dialog penyebab.
+ */
+export function ringkasanMasalahKirim(p: AlasanKirim): string[] {
+  const n = (x: readonly unknown[] | null | undefined) => x?.length ?? 0;
+  const hasil: string[] = [];
+  if (n(p.menu_belum_dipetakan))
+    hasil.push(`${n(p.menu_belum_dipetakan)} menu belum dipetakan`);
+  if (n(p.produk_dobel))
+    hasil.push(
+      `${n(p.produk_dobel)} ProductID dipetakan ke lebih dari satu menu`,
+    );
+  if (n(p.produk_colorplate_dipetakan))
+    hasil.push(
+      `${n(p.produk_colorplate_dipetakan)} produk colorplate dipetakan ke menu`,
+    );
+  if (n(p.menu_tanpa_warna))
+    hasil.push(`${n(p.menu_tanpa_warna)} menu belum punya warna piring`);
+  if (n(p.warna_tidak_lengkap))
+    hasil.push(
+      `${n(p.warna_tidak_lengkap)} warna piring hanya ada di closing atau POS`,
+    );
+  if (n(p.produk_belum_master))
+    hasil.push(`${n(p.produk_belum_master)} produk POS belum punya master`);
+  if (n(p.colorplate_tanpa_closing))
+    hasil.push("Colorplate terjual tanpa closing report");
+  if (p.transaksi_tanpa_pembayaran)
+    hasil.push(
+      `${p.transaksi_tanpa_pembayaran} transaksi belum punya data pembayaran`,
+    );
+  if (n(p.pembayaran_tidak_sama))
+    hasil.push("Pembayaran tidak sama dengan grand total");
+  return hasil;
+}
+
+export type KategoriKirim = "siap" | "terkirim" | "tidak_bisa";
+
+/**
+ * Kelompok filter tab Kirim. `tidak_bisa` = tombol Kirim mati: ada masalah,
+ * atau kiriman sebelumnya masih berjalan. `terkirim` = bisa dikirim, tetapi
+ * isinya sama dengan kiriman terakhir yang sampai.
+ */
+export function kategoriKirim(p: AlasanKirim): KategoriKirim {
+  if (!p.can_send) return "tidak_bisa";
+  return p.status === "terkirim" ? "terkirim" : "siap";
 }

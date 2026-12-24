@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
@@ -13,6 +14,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -48,7 +56,10 @@ import {
 import {
   bisaDiulang,
   ditolakSequenceUsang,
+  kategoriKirim,
+  ringkasanMasalahKirim,
   siapKirimMassal,
+  type KategoriKirim,
 } from "@/lib/closing";
 import type { Filter } from "@/lib/filter";
 import {
@@ -85,6 +96,15 @@ function umumkanHasil(log: ClosingExportDetail) {
   }
 }
 
+type PilihanTampil = "semua" | KategoriKirim;
+
+const PILIHAN_TAMPIL: { value: PilihanTampil; label: string }[] = [
+  { value: "semua", label: "Semua" },
+  { value: "siap", label: "Siap kirim" },
+  { value: "tidak_bisa", label: "Tidak bisa dikirim" },
+  { value: "terkirim", label: "Sudah terkirim" },
+];
+
 /**
  * Kirim rekap closing (Total Sold = Colorplate + POS) per outlet × tanggal
  * produksi ke API eksternal — admin saja (backend Fase 8). Kontrak:
@@ -96,6 +116,8 @@ export function ClosingExportPanel({ filter }: { filter: Filter }) {
   );
   const [detailId, setDetailId] = useState<number | null>(null);
   const [massalBuka, setMassalBuka] = useState(false);
+  const [tampil, setTampil] = useState<PilihanTampil>("semua");
+  const [penyebab, setPenyebab] = useState<ClosingExportStatus | null>(null);
   const status = useClosingExportStatus(filter);
   const kirim = useKirimClosing();
   const ulangi = useUlangiKirimClosing();
@@ -123,8 +145,19 @@ export function ClosingExportPanel({ filter }: { filter: Filter }) {
   const baris = status.data ?? [];
   // Semua halaman, bukan hanya yang tampil — paginasinya di klien.
   const siapKirim = siapKirimMassal(baris);
-  const paginasi = usePaginasiKlien(baris, {
-    kunciReset: JSON.stringify(filter),
+  const jumlah: Record<PilihanTampil, number> = {
+    semua: baris.length,
+    siap: 0,
+    tidak_bisa: 0,
+    terkirim: 0,
+  };
+  for (const p of baris) jumlah[kategoriKirim(p)] += 1;
+  const barisTampil =
+    tampil === "semua"
+      ? baris
+      : baris.filter((p) => kategoriKirim(p) === tampil);
+  const paginasi = usePaginasiKlien(barisTampil, {
+    kunciReset: `${JSON.stringify(filter)}|${tampil}`,
   });
 
   return (
@@ -175,12 +208,25 @@ export function ClosingExportPanel({ filter }: { filter: Filter }) {
             />
           ) : (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-muted-foreground text-sm">
-                  {siapKirim.length
-                    ? `${formatAngka(siapKirim.length)} rekap siap dikirim (tanpa masalah, belum terkirim atau berubah).`
-                    : "Tidak ada rekap yang siap dikirim."}
-                </p>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="kirim-tampil">Tampilkan</Label>
+                  <Select
+                    value={tampil}
+                    onValueChange={(v) => setTampil(v as PilihanTampil)}
+                  >
+                    <SelectTrigger id="kirim-tampil" className="w-56">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PILIHAN_TAMPIL.map((o) => (
+                        <SelectItem key={o.value} value={o.value}>
+                          {o.label} ({formatAngka(jumlah[o.value])})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 <Button
                   disabled={siapKirim.length === 0 || status.isFetching}
                   onClick={() => setMassalBuka(true)}
@@ -188,94 +234,110 @@ export function ClosingExportPanel({ filter }: { filter: Filter }) {
                   Kirim semua yang siap ({formatAngka(siapKirim.length)})
                 </Button>
               </div>
-              <div
-                className={cn(
-                  "overflow-x-auto",
-                  status.isFetching && "opacity-60 transition-opacity",
-                )}
-              >
-                <Table
-                  stickyHeader
-                  aria-label="Status kirim per outlet dan tanggal produksi"
-                >
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Tgl. produksi</TableHead>
-                      <TableHead>Outlet</TableHead>
-                      <TableHead className="text-right">Item</TableHead>
-                      <TableHead className="text-right">Total Sold</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Kiriman terakhir</TableHead>
-                      <TableHead className="w-40" />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginasi.halaman.map((p) => (
-                      <TableRow key={`${p.outlet_code}-${p.production_date}`}>
-                        <TableCell className="whitespace-nowrap">
-                          {formatTanggal(p.production_date)}
-                        </TableCell>
-                        <TableCell>
-                          <span className="font-mono">{p.outlet_code}</span>
-                          {p.has_closing ? null : (
-                            <span className="text-muted-foreground mt-0.5 block text-xs">
-                              Tanpa closing
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatAngka(p.item_count)}
-                        </TableCell>
-                        <TableCell className="text-right font-medium tabular-nums">
-                          {formatAngka(p.total_sold)}
-                        </TableCell>
-                        <TableCell>
-                          <div className="space-y-1">
-                            <StatusKirimBadge status={p.status} />
-                            <AlasanBlokir pasangan={p} />
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <KirimanTerakhir log={p.last_attempt} />
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex justify-end gap-2">
-                            {bisaDiulang(p.last_attempt) ? (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={ulangi.isPending}
-                                onClick={() =>
-                                  jalankanUlangi(p.last_attempt!.id)
-                                }
-                                aria-label={`Ulangi kiriman ${p.outlet_code} ${formatTanggal(p.production_date)}`}
-                              >
-                                Ulangi
-                              </Button>
-                            ) : null}
-                            <Button
-                              size="sm"
-                              disabled={!p.can_send}
-                              onClick={() => setKonfirmasi(p)}
-                              aria-label={`Kirim ${p.outlet_code} ${formatTanggal(p.production_date)}`}
-                            >
-                              Kirim
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              {barisTampil.length === 0 ? (
+                <KeadaanKosong
+                  judul="Tidak ada rekap untuk pilihan ini"
+                  keterangan="Pilih Semua untuk melihat seluruh rekap pada rentang tanggal ini."
+                />
+              ) : (
+                <>
+                  <div
+                    className={cn(
+                      "overflow-x-auto",
+                      status.isFetching && "opacity-60 transition-opacity",
+                    )}
+                  >
+                    <Table
+                      stickyHeader
+                      aria-label="Status kirim per outlet dan tanggal produksi"
+                    >
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Tgl. produksi</TableHead>
+                          <TableHead>Outlet</TableHead>
+                          <TableHead className="text-right">Item</TableHead>
+                          <TableHead className="text-right">
+                            Total Sold
+                          </TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Kiriman terakhir</TableHead>
+                          <TableHead className="w-40" />
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {paginasi.halaman.map((p) => (
+                          <TableRow
+                            key={`${p.outlet_code}-${p.production_date}`}
+                          >
+                            <TableCell className="whitespace-nowrap">
+                              {formatTanggal(p.production_date)}
+                            </TableCell>
+                            <TableCell>
+                              <span className="font-mono">{p.outlet_code}</span>
+                              {p.has_closing ? null : (
+                                <span className="text-muted-foreground mt-0.5 block text-xs">
+                                  Tanpa closing
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-right tabular-nums">
+                              {formatAngka(p.item_count)}
+                            </TableCell>
+                            <TableCell className="text-right font-medium tabular-nums">
+                              {formatAngka(p.total_sold)}
+                            </TableCell>
+                            <TableCell>
+                              <div className="space-y-1">
+                                <StatusKirimBadge status={p.status} />
+                                <RingkasMasalah
+                                  pasangan={p}
+                                  onDetail={() => setPenyebab(p)}
+                                />
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <KirimanTerakhir log={p.last_attempt} />
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex justify-end gap-2">
+                                {bisaDiulang(p.last_attempt) ? (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={ulangi.isPending}
+                                    onClick={() =>
+                                      jalankanUlangi(p.last_attempt!.id)
+                                    }
+                                    aria-label={`Ulangi kiriman ${p.outlet_code} ${formatTanggal(p.production_date)}`}
+                                  >
+                                    Ulangi
+                                  </Button>
+                                ) : null}
+                                <Button
+                                  size="sm"
+                                  disabled={!p.can_send}
+                                  onClick={() => setKonfirmasi(p)}
+                                  aria-label={`Kirim ${p.outlet_code} ${formatTanggal(p.production_date)}`}
+                                >
+                                  Kirim
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
 
-              <Paginasi
-                offset={paginasi.offset}
-                limit={paginasi.limit}
-                pagination={paginasi.pagination}
-                satuan="rekap"
-                onPindah={paginasi.setOffset}
-              />
+                  <Paginasi
+                    offset={paginasi.offset}
+                    limit={paginasi.limit}
+                    pagination={paginasi.pagination}
+                    satuan="rekap"
+                    onPindah={paginasi.setOffset}
+                  />
+                </>
+              )}
             </div>
           )}
         </CardContent>
@@ -301,6 +363,8 @@ export function ClosingExportPanel({ filter }: { filter: Filter }) {
         onClose={() => setMassalBuka(false)}
       />
 
+      <PenyebabDialog pasangan={penyebab} onClose={() => setPenyebab(null)} />
+
       <ClosingExportDetailDialog
         logId={detailId}
         onClose={() => setDetailId(null)}
@@ -324,7 +388,100 @@ function daftarProduk(daftar: ProdukPos[]) {
 const TAUTAN =
   "text-primary block font-medium underline-offset-4 hover:underline";
 
-function AlasanBlokir({ pasangan }: { pasangan: ClosingExportStatus }) {
+/** Ringkasan singkat di tabel; rinciannya di `PenyebabDialog`. */
+function RingkasMasalah({
+  pasangan,
+  onDetail,
+}: {
+  pasangan: ClosingExportStatus;
+  onDetail: () => void;
+}) {
+  if (pasangan.can_send) return null;
+  const masalah = ringkasanMasalahKirim(pasangan);
+  if (masalah.length === 0) {
+    // can_send mati tanpa blokir = kiriman sebelumnya masih berjalan.
+    return (
+      <p className="text-muted-foreground text-xs">
+        Kiriman sebelumnya masih berjalan
+      </p>
+    );
+  }
+  const label = `${pasangan.outlet_code} ${formatTanggal(pasangan.production_date)}`;
+  return (
+    <div className="space-y-0.5 text-xs text-amber-800 dark:text-amber-400">
+      <p className="font-medium">
+        Tidak bisa dikirim · {formatAngka(masalah.length)} masalah
+      </p>
+      <ul className="list-inside list-disc">
+        {masalah.map((m) => (
+          <li key={m}>{m}</li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        onClick={onDetail}
+        className="text-primary font-medium underline-offset-4 hover:underline"
+        aria-label={`Lihat penyebab ${label} tidak bisa dikirim`}
+      >
+        Lihat penyebab
+      </button>
+    </div>
+  );
+}
+
+function PenyebabDialog({
+  pasangan,
+  onClose,
+}: {
+  pasangan: ClosingExportStatus | null;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog
+      open={pasangan !== null}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Penyebab tidak bisa dikirim</DialogTitle>
+          <DialogDescription>
+            {pasangan ? (
+              <>
+                <span className="font-mono">{pasangan.outlet_code}</span> ·{" "}
+                {formatTanggal(pasangan.production_date)}. Rekap bisa dikirim
+                setelah semua masalah di bawah selesai; status dihitung ulang
+                setiap halaman ini dimuat.
+              </>
+            ) : null}
+          </DialogDescription>
+        </DialogHeader>
+        {pasangan ? (
+          <div className="max-h-[60vh] overflow-y-auto">
+            <AlasanBlokir
+              pasangan={pasangan}
+              className="space-y-2 text-sm text-amber-800 dark:text-amber-400"
+            />
+          </div>
+        ) : null}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Tutup
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AlasanBlokir({
+  pasangan,
+  className = "space-y-1 text-xs text-amber-800 dark:text-amber-400",
+}: {
+  pasangan: ClosingExportStatus;
+  className?: string;
+}) {
   // Default `[]`/`0`: backend versi lama (atau mock) belum mengirim semua
   // daftar alasan; tanpa default, satu field hilang menjatuhkan seluruh halaman.
   const {
@@ -351,7 +508,7 @@ function AlasanBlokir({ pasangan }: { pasangan: ClosingExportStatus }) {
     return null;
 
   return (
-    <div className="space-y-1 text-xs text-amber-800 dark:text-amber-400">
+    <div className={className}>
       {belum.length > 0 ? (
         <p>
           {formatAngka(belum.length)} menu belum dipetakan:{" "}

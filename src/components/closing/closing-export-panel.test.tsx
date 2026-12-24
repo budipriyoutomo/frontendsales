@@ -185,6 +185,23 @@ function barisTanggal(tanggal: RegExp) {
     .find((r) => tanggal.test(r.textContent ?? ""))!;
 }
 
+/** Buka dialog penyebab dari baris tabel; dialog yang terbuka dikembalikan. */
+async function penyebab(tanggal: RegExp) {
+  await userEvent.click(
+    within(barisTanggal(tanggal)).getByRole("button", {
+      name: /lihat penyebab/i,
+    }),
+  );
+  return screen.findByRole("dialog", { name: /penyebab tidak bisa dikirim/i });
+}
+
+async function tutupDialog() {
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+}
+
 async function tampil() {
   renderWithQuery(<ClosingExportPanel filter={FILTER} />);
   await screen.findByRole("table", { name: /status kirim/i });
@@ -223,15 +240,25 @@ describe("ClosingExportPanel", () => {
     await tampil();
 
     const baris = barisTanggal(/2 Okt/);
-    expect(within(baris).getByText(/SU-009/)).toBeInTheDocument();
-    expect(within(baris).getByText(/200104/)).toBeInTheDocument();
-    expect(within(baris).getByText(/SU-001, SU-002/)).toBeInTheDocument();
     expect(
-      within(baris).getByRole("link", { name: /petakan menu/i }),
-    ).toHaveAttribute("href", "/closing-menu");
+      within(baris).getByText(/tidak bisa dikirim · 2 masalah/i),
+    ).toBeInTheDocument();
+    expect(
+      within(baris).getByText("1 menu belum dipetakan"),
+    ).toBeInTheDocument();
     expect(
       within(baris).getByRole("button", { name: /^kirim/i }),
     ).toBeDisabled();
+    // Rincian lengkap hanya di dialog penyebab.
+    expect(within(baris).queryByText(/SU-009/)).not.toBeInTheDocument();
+
+    const dialog = await penyebab(/2 Okt/);
+    expect(within(dialog).getByText(/SU-009/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/200104/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/SU-001, SU-002/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("link", { name: /petakan menu/i }),
+    ).toHaveAttribute("href", "/closing-menu");
   });
 
   it("response lama tanpa daftar alasan blokir tetap tampil, tidak crash", async () => {
@@ -287,27 +314,32 @@ describe("ClosingExportPanel", () => {
     );
     await tampil();
 
-    const baris = barisTanggal(/4 Okt/);
     expect(
-      within(baris).getByText(/produk colorplate 500 \(RED\)/i),
+      within(barisTanggal(/4 Okt/)).queryByText("Tanpa closing"),
+    ).not.toBeInTheDocument();
+    const dialog = await penyebab(/4 Okt/);
+    expect(
+      within(dialog).getByText(/produk colorplate 500 \(RED\)/i),
     ).toBeInTheDocument();
     expect(
-      within(baris).getByRole("link", { name: /perbaiki mapping menu/i }),
+      within(dialog).getByRole("link", { name: /perbaiki mapping menu/i }),
     ).toHaveAttribute("href", "/closing-menu");
-    expect(within(baris).getByText(/300 \(Ocha\)/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/300 \(Ocha\)/)).toBeInTheDocument();
     expect(
-      within(baris).getByRole("link", { name: /lengkapi master produk/i }),
+      within(dialog).getByRole("link", { name: /lengkapi master produk/i }),
     ).toHaveAttribute("href", "/produk");
-    expect(within(baris).queryByText("Tanpa closing")).not.toBeInTheDocument();
+    await tutupDialog();
 
     const tanpaClosing = barisTanggal(/3 Okt/);
     expect(within(tanpaClosing).getByText("Tanpa closing")).toBeInTheDocument();
     expect(
-      within(tanpaClosing).getByText(/colorplate terjual tanpa closing/i),
-    ).toBeInTheDocument();
-    expect(
       within(tanpaClosing).getByRole("button", { name: /^kirim/i }),
     ).toBeDisabled();
+    expect(
+      within(await penyebab(/3 Okt/)).getByText(
+        /colorplate terjual tanpa closing report: 501/i,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("alasan blokir warna piring menyebut menu dan warnanya", async () => {
@@ -339,7 +371,7 @@ describe("ClosingExportPanel", () => {
     );
     await tampil();
 
-    const tanpaWarna = barisTanggal(/4 Okt/);
+    const tanpaWarna = await penyebab(/4 Okt/);
     expect(
       within(tanpaWarna).getByText(
         /1 menu terjual belum punya warna piring: SU-002/i,
@@ -349,7 +381,8 @@ describe("ClosingExportPanel", () => {
       within(tanpaWarna).getByRole("link", { name: /isi warna piring menu/i }),
     ).toHaveAttribute("href", "/closing-menu");
 
-    const tidakLengkap = barisTanggal(/3 Okt/);
+    await tutupDialog();
+    const tidakLengkap = await penyebab(/3 Okt/);
     expect(
       within(tidakLengkap).getByText(
         /piring BLUE: 10 terjual di closing, tidak ada di POS/i,
@@ -389,12 +422,13 @@ describe("ClosingExportPanel", () => {
     await tampil();
 
     expect(
-      within(barisTanggal(/4 Okt/)).getByText(
+      within(await penyebab(/4 Okt/)).getByText(
         /12 transaksi belum punya data pembayaran dari POS/i,
       ),
     ).toBeInTheDocument();
+    await tutupDialog();
     expect(
-      within(barisTanggal(/3 Okt/)).getByText(
+      within(await penyebab(/3 Okt/)).getByText(
         /pembayaran SALEMODE 2 Rp\s?32\.000, tidak sama dengan grand total Rp\s?33\.000/i,
       ),
     ).toBeInTheDocument();
@@ -435,7 +469,7 @@ describe("ClosingExportPanel", () => {
     );
     await tampil();
 
-    const baris = barisTanggal(/4 Okt/);
+    const baris = await penyebab(/4 Okt/);
     expect(
       within(baris).getByText(/selisih Rp\s?198\.000/i),
     ).toBeInTheDocument();
@@ -445,8 +479,9 @@ describe("ClosingExportPanel", () => {
       ),
     ).toBeInTheDocument();
     // Tanpa produk belum master, penyebab itu tidak disebut.
+    await tutupDialog();
     expect(
-      within(barisTanggal(/3 Okt/)).queryByText(/belum punya master/i),
+      within(await penyebab(/3 Okt/)).queryByText(/belum punya master/i),
     ).not.toBeInTheDocument();
   });
 
@@ -789,5 +824,57 @@ describe("ClosingExportPanel — kirim semua yang siap", () => {
     expect(
       screen.getByRole("button", { name: "Kirim semua yang siap (0)" }),
     ).toBeDisabled();
+  });
+});
+
+describe("ClosingExportPanel — filter tampilkan", () => {
+  async function pilihTampil(opsi: RegExp) {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("combobox", { name: "Tampilkan" }));
+    await user.click(await screen.findByRole("option", { name: opsi }));
+  }
+
+  function tanggalTampil() {
+    const tabel = screen.getByRole("table", { name: /status kirim/i });
+    return within(tabel)
+      .getAllByRole("row")
+      .slice(1)
+      .map((r) => r.querySelector("td")?.textContent);
+  }
+
+  it("menyaring siap kirim, tidak bisa dikirim, dan sudah terkirim — dengan jumlahnya", async () => {
+    await tampil();
+    expect(tanggalTampil()).toHaveLength(4);
+
+    // STATUS: 04 belum dikirim, 03 perlu kirim ulang, 02 diblokir, 01 terkirim.
+    await pilihTampil(/^siap kirim \(2\)/i);
+    expect(tanggalTampil()).toEqual([
+      expect.stringMatching(/4 Okt/),
+      expect.stringMatching(/3 Okt/),
+    ]);
+
+    await pilihTampil(/^tidak bisa dikirim \(1\)/i);
+    expect(tanggalTampil()).toEqual([expect.stringMatching(/2 Okt/)]);
+
+    await pilihTampil(/^sudah terkirim \(1\)/i);
+    expect(tanggalTampil()).toEqual([expect.stringMatching(/1 Okt/)]);
+
+    await pilihTampil(/^semua \(4\)/i);
+    expect(tanggalTampil()).toHaveLength(4);
+  });
+
+  it("pilihan tanpa rekap menampilkan keadaan kosong", async () => {
+    server.use(
+      http.get("/api/closing-exports/status", () =>
+        HttpResponse.json({ success: true, data: [pasangan("2026-10-04")] }),
+      ),
+    );
+    await tampil();
+
+    await pilihTampil(/^tidak bisa dikirim \(0\)/i);
+
+    expect(
+      screen.getByText("Tidak ada rekap untuk pilihan ini"),
+    ).toBeInTheDocument();
   });
 });

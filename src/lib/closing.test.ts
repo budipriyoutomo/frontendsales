@@ -9,6 +9,8 @@ import {
   formatSelisih,
   totalBaris,
   teksPeringatan,
+  kategoriKirim,
+  ringkasanMasalahKirim,
   siapKirimMassal,
 } from "@/lib/closing";
 import type { ClosingComparisonRow } from "@/types/domain";
@@ -183,5 +185,45 @@ describe("siapKirimMassal", () => {
     ];
 
     expect(siapKirimMassal(baris).map((p) => p.id)).toEqual([1, 2]);
+  });
+});
+
+describe("ringkasanMasalahKirim", () => {
+  it("satu baris per jenis masalah, field yang hilang dianggap kosong", () => {
+    expect(
+      ringkasanMasalahKirim({
+        can_send: false,
+        status: "belum_dikirim",
+        menu_belum_dipetakan: [{}, {}],
+        produk_belum_master: [{}],
+        transaksi_tanpa_pembayaran: 3,
+        pembayaran_tidak_sama: [{}],
+      }),
+    ).toEqual([
+      "2 menu belum dipetakan",
+      "1 produk POS belum punya master",
+      "3 transaksi belum punya data pembayaran",
+      "Pembayaran tidak sama dengan grand total",
+    ]);
+    expect(
+      ringkasanMasalahKirim({ can_send: true, status: "belum_dikirim" }),
+    ).toEqual([]);
+  });
+});
+
+describe("kategoriKirim", () => {
+  it("siap, terkirim, atau tidak bisa dikirim", () => {
+    expect(kategoriKirim({ can_send: true, status: "belum_dikirim" })).toBe(
+      "siap",
+    );
+    expect(kategoriKirim({ can_send: true, status: "perlu_kirim_ulang" })).toBe(
+      "siap",
+    );
+    expect(kategoriKirim({ can_send: true, status: "terkirim" })).toBe(
+      "terkirim",
+    );
+    expect(kategoriKirim({ can_send: false, status: "terkirim" })).toBe(
+      "tidak_bisa",
+    );
   });
 });
