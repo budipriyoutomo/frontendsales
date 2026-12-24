@@ -33,7 +33,13 @@ import {
   useClosingComparison,
   useClosingReports,
 } from "@/hooks/use-closing";
-import { formatSelisih, totalBaris } from "@/lib/closing";
+import {
+  PARAM_TAMPIL_KIRIM,
+  bacaTampilKirim,
+  formatSelisih,
+  totalBaris,
+  type PilihanTampilKirim,
+} from "@/lib/closing";
 import { bacaFilter, filterKeQuery, type Filter } from "@/lib/filter";
 import {
   formatAngka,
@@ -76,10 +82,21 @@ export function ClosingView({ role }: { role: Role }) {
         ? TAB_KIRIM
         : TAB_PERBANDINGAN;
 
+  const tampilKirim = bacaTampilKirim(searchParams.get(PARAM_TAMPIL_KIRIM));
+
   function gantiTab(berikutnya: string) {
     const params = new URLSearchParams(searchParams.toString());
     if (berikutnya === TAB_PERBANDINGAN) params.delete("tab");
     else params.set("tab", berikutnya);
+    // Pilihan "Tampilkan" hanya berarti di tab Kirim.
+    if (berikutnya !== TAB_KIRIM) params.delete(PARAM_TAMPIL_KIRIM);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }
+
+  function gantiTampilKirim(berikutnya: PilihanTampilKirim) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (berikutnya === "semua") params.delete(PARAM_TAMPIL_KIRIM);
+    else params.set(PARAM_TAMPIL_KIRIM, berikutnya);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }
 
@@ -117,7 +134,11 @@ export function ClosingView({ role }: { role: Role }) {
         {bolehKirim ? (
           <TabsContent value={TAB_KIRIM} className="pt-4">
             <BatasGalat nama="Kirim ke API">
-              <ClosingExportPanel filter={filter} />
+              <ClosingExportPanel
+                filter={filter}
+                tampil={tampilKirim}
+                onTampil={gantiTampilKirim}
+              />
             </BatasGalat>
           </TabsContent>
         ) : null}

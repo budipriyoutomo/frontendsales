@@ -227,3 +227,24 @@ export function kategoriKirim(p: AlasanKirim): KategoriKirim {
   if (!p.can_send) return "tidak_bisa";
   return p.status === "terkirim" ? "terkirim" : "siap";
 }
+
+/** Pilihan filter "Tampilkan" di tab Kirim. */
+export type PilihanTampilKirim = "semua" | KategoriKirim;
+
+/** Query param URL untuk pilihan itu; "semua" = param tidak ada. */
+export const PARAM_TAMPIL_KIRIM = "kirim";
+
+const KATEGORI_KIRIM: readonly KategoriKirim[] = [
+  "siap",
+  "tidak_bisa",
+  "terkirim",
+];
+
+/** Nilai dari URL → pilihan; nilai asing (link lama, salah ketik) = "semua". */
+export function bacaTampilKirim(
+  nilai: string | null | undefined,
+): PilihanTampilKirim {
+  return KATEGORI_KIRIM.includes(nilai as KategoriKirim)
+    ? (nilai as KategoriKirim)
+    : "semua";
+}

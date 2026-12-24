@@ -59,7 +59,7 @@ import {
   kategoriKirim,
   ringkasanMasalahKirim,
   siapKirimMassal,
-  type KategoriKirim,
+  type PilihanTampilKirim,
 } from "@/lib/closing";
 import type { Filter } from "@/lib/filter";
 import {
@@ -96,7 +96,7 @@ function umumkanHasil(log: ClosingExportDetail) {
   }
 }
 
-type PilihanTampil = "semua" | KategoriKirim;
+type PilihanTampil = PilihanTampilKirim;
 
 const PILIHAN_TAMPIL: { value: PilihanTampil; label: string }[] = [
   { value: "semua", label: "Semua" },
@@ -110,13 +110,24 @@ const PILIHAN_TAMPIL: { value: PilihanTampil; label: string }[] = [
  * produksi ke API eksternal — admin saja (backend Fase 8). Kontrak:
  * sync-api docs/usulan-kontrak-kirim-closing.md.
  */
-export function ClosingExportPanel({ filter }: { filter: Filter }) {
+export function ClosingExportPanel({
+  filter,
+  tampil: tampilUrl,
+  onTampil,
+}: {
+  filter: Filter;
+  /** Pilihan "Tampilkan" dari URL; tanpa ini panel menyimpannya sendiri. */
+  tampil?: PilihanTampil;
+  onTampil?: (v: PilihanTampil) => void;
+}) {
   const [konfirmasi, setKonfirmasi] = useState<ClosingExportStatus | null>(
     null,
   );
   const [detailId, setDetailId] = useState<number | null>(null);
   const [massalBuka, setMassalBuka] = useState(false);
-  const [tampil, setTampil] = useState<PilihanTampil>("semua");
+  const [tampilLokal, setTampilLokal] = useState<PilihanTampil>("semua");
+  const tampil = tampilUrl ?? tampilLokal;
+  const setTampil = onTampil ?? setTampilLokal;
   const [penyebab, setPenyebab] = useState<ClosingExportStatus | null>(null);
   const status = useClosingExportStatus(filter);
   const kirim = useKirimClosing();

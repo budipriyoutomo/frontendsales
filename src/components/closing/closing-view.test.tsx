@@ -686,6 +686,49 @@ describe("ClosingView — kirim ke API", () => {
     ).toBeInTheDocument();
   });
 
+  it("?kirim= membuka pilihan Tampilkan dari URL", async () => {
+    searchParams.set("tab", "kirim");
+    searchParams.set("kirim", "tidak_bisa");
+    renderWithQuery(<ClosingView role="admin" />);
+
+    expect(
+      await screen.findByText("Tidak ada rekap untuk pilihan ini"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Tampilkan" }),
+    ).toHaveTextContent(/tidak bisa dikirim/i);
+  });
+
+  it("pilihan Tampilkan tersimpan di URL; Semua menghapus param", async () => {
+    searchParams.set("tab", "kirim");
+    searchParams.set("kirim", "siap");
+    renderWithQuery(<ClosingView role="admin" />);
+    const user = userEvent.setup();
+    await screen.findByRole("table", { name: /status kirim/i });
+
+    await user.click(screen.getByRole("combobox", { name: "Tampilkan" }));
+    await user.click(
+      await screen.findByRole("option", { name: /^tidak bisa dikirim/i }),
+    );
+    expect(urlTerakhir().get("kirim")).toBe("tidak_bisa");
+    expect(urlTerakhir().get("tab")).toBe("kirim");
+
+    await user.click(screen.getByRole("combobox", { name: "Tampilkan" }));
+    await user.click(await screen.findByRole("option", { name: /^semua/i }));
+    expect(urlTerakhir().has("kirim")).toBe(false);
+  });
+
+  it("pindah tab membuang pilihan Tampilkan", async () => {
+    searchParams.set("tab", "kirim");
+    searchParams.set("kirim", "siap");
+    renderWithQuery(<ClosingView role="admin" />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("tab", { name: /daftar laporan/i }));
+
+    expect(urlTerakhir().has("kirim")).toBe(false);
+  });
+
   it("?tab=kirim untuk non-admin kembali ke perbandingan", async () => {
     searchParams.set("tab", "kirim");
     renderWithQuery(<ClosingView role="outlet" />);

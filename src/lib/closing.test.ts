@@ -9,6 +9,7 @@ import {
   formatSelisih,
   totalBaris,
   teksPeringatan,
+  bacaTampilKirim,
   kategoriKirim,
   ringkasanMasalahKirim,
   siapKirimMassal,
@@ -225,5 +226,15 @@ describe("kategoriKirim", () => {
     expect(kategoriKirim({ can_send: false, status: "terkirim" })).toBe(
       "tidak_bisa",
     );
+  });
+});
+
+describe("bacaTampilKirim", () => {
+  it("nilai dikenal dipakai, selain itu semua", () => {
+    expect(bacaTampilKirim("siap")).toBe("siap");
+    expect(bacaTampilKirim("tidak_bisa")).toBe("tidak_bisa");
+    expect(bacaTampilKirim("terkirim")).toBe("terkirim");
+    expect(bacaTampilKirim("ngawur")).toBe("semua");
+    expect(bacaTampilKirim(null)).toBe("semua");
   });
 });
